@@ -221,6 +221,8 @@
   .mt-sub button{flex:none;font:inherit;font-size:.8rem;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:.35rem .8rem;cursor:pointer;color:var(--fpl-purple);}
   .mt-sub button.active{background:var(--fpl-purple);border-color:var(--fpl-purple);color:#fff;}
   .acc tr[onclick]{cursor:pointer;}
+  .acc td.left{text-align:left;white-space:normal;line-height:1.35;}
+  .mt-in{color:#0f6b3a;font-size:.7rem;} .mt-out{color:#a1272f;font-size:.7rem;}
   .acc tr.mt-me td{background:#d3f3e0;font-weight:700;}
   .acc tr.mt-off td{opacity:.55;}
   .acc tr.mt-on td{background:#e6f8ee;}
@@ -1286,7 +1288,7 @@ function mtSeason() {
     <div class="acc-tile"><b>${S.captain_regret}</b><span>Captain regret</span><i>extra points if you had captained your best player each week</i></div>
     <div class="acc-tile"><b>${S.bench_points}</b><span>Bench points</span><i>left on the bench${S.bench_points_boost ? `, plus ${S.bench_points_boost} that counted with Bench Boost` : ""}</i></div>
     <div class="acc-tile"><b>${S.hits_cost ? "−" + S.hits_cost : 0}</b><span>Hits</span><i>${S.transfers} transfers made</i></div>
-    <div class="acc-tile"><b>${S.captain_blanks}</b><span>Captain blanks</span><i>weeks your captain scored 2 or less</i></div>
+    <div class="acc-tile"><b>${S.captain_blanks}</b><span>Captain blanks</span><i>weeks your captain scored 3 or less</i></div>
     <div class="acc-tile"><b>${S.best_gw ? "GW" + S.best_gw : "—"}</b><span>Best week</span><i>${S.worst_gw ? "worst: GW" + S.worst_gw : ""}</i></div>
   </div>`;
   const chips = (t.chips || []).map(c => `${(MT_CHIP[c.name] || [c.name])[0]} (GW${c.event})`).join(" · ");
@@ -1386,13 +1388,11 @@ const MT_ROWS = [
   { k: s => s.captain_extra, label: "From captaincy (armband bonus)", better: "high" },
   { k: s => s.captain_total, label: "Points scored by captains", better: "high" },
   { k: s => s.captain_regret, label: "Captain regret", better: "low" },
-  { k: s => s.captain_blanks, label: "Captain blanks (2 pts or less)", better: "low" },
+  { k: s => s.captain_blanks, label: "Captain blanks (3 pts or less)", better: "low" },
   { k: s => s.bench_points, label: "Points left on bench", better: "low" },
   { k: s => s.autosub_points, label: "Points from auto-subs", better: "high" },
-  { k: s => s.pos.GK, label: "Points from goalkeepers", better: "high" },
-  { k: s => s.pos.DEF, label: "Points from defenders", better: "high" },
-  { k: s => s.pos.MID, label: "Points from midfielders", better: "high" },
-  { k: s => s.pos.FWD, label: "Points from forwards", better: "high" },
+  { k: s => s.transfer_got ?? 0, label: "Points from players bought", better: "high" },
+  { k: s => s.transfer_net ?? 0, label: "Net from transfers (vs players sold)", better: "high" },
   { k: s => s.hits, label: "Points lost to hits", better: "low" },
   { k: s => s.transfers, label: "Transfers made", better: null },
 ];
@@ -1400,11 +1400,8 @@ const MT_COLS = [
   { id: "pts", label: "Pts", k: s => s.total_points, better: "high" },
   { id: "cap", label: "Capt+", k: s => s.captain_extra, better: "high" },
   { id: "bench", label: "Bench", k: s => s.bench_points, better: "low" },
-  { id: "gk", label: "GK", k: s => s.pos.GK, better: "high" },
-  { id: "def", label: "DEF", k: s => s.pos.DEF, better: "high" },
-  { id: "mid", label: "MID", k: s => s.pos.MID, better: "high" },
-  { id: "fwd", label: "FWD", k: s => s.pos.FWD, better: "high" },
   { id: "regret", label: "Regret", k: s => s.captain_regret, better: "low" },
+  { id: "xfer", label: "Xfers", k: s => s.transfer_net ?? 0, better: "high" },
   { id: "hits", label: "Hits", k: s => s.hits, better: "low" },
 ];
 
@@ -1446,6 +1443,38 @@ async function mtCmpStart() {
 function mtCmpSort(id) { const C = mt.cmp; C.sort = (C.sort && C.sort.id === id && C.sort.dir === "desc") ? { id, dir: "asc" } : { id, dir: "desc" }; renderMyTeam(); }
 function mtCmpVs(v) { mt.cmp.vs = v || null; renderMyTeam(); }
 
+
+function mtCmpDetail(C, loaded) {
+  const sel = C.stats[C.detail] ? C.detail : (C.stats[C.me] ? C.me : loaded[0].entry);
+  const opts = loaded.map(m => `<option value="${m.entry}" ${m.entry === sel ? "selected" : ""}>${m.entry === C.me ? "You · " : (m.rank ? m.rank + ". " : "")}${C.stats[m.entry].team_name}</option>`).join("");
+  const st = C.stats[sel];
+  let out = `<h3>Look at one manager</h3><p class="acc-sub">Pick anyone to see which players made his points and how his transfers worked out.</p>
+    <div class="mt-form"><select style="flex:1;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff" onchange="mt.cmp.detail=this.value;renderMyTeam()">${opts}</select></div>`;
+  const total = st.counted_total || 1;
+  const prow = (st.players || []).map(p => [
+    `<div class="pn">${playerFace(p.code)}<div>${p.name}<span class="cmp-sub">${p.team} · ${p.pos}</span></div></div>`,
+    p.weeks, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, Math.round(100 * p.points / total) + "%", p.captain_extra ? "+" + p.captain_extra : "",
+  ]);
+  out += `<h3 style="margin-top:.9rem">Players who made ${st.team_name}'s points</h3><p class="acc-sub">Points each player scored for him over the season (captain doubling included), and his share of the ${total} points counted. Top ${prow.length} shown.</p>`
+    + accTable(["Player", "Wks", "Pts", "Share", "Capt"], prow);
+
+  const tl = st.transfer_list;
+  out += `<h3>Transfers</h3>`;
+  if (!tl) { out += `<div class="acc-empty">Transfer list not available for this manager.</div>`; return out; }
+  if (!tl.length) { out += `<div class="acc-empty">No transfers made yet.</div>`; return out; }
+  out += `<p class="acc-sub">The players bought scored <b>${st.transfer_got}</b> points for him. Net is what the player bought scored minus what the player sold would have scored over the same weeks (${st.transfer_net >= 0 ? "+" : ""}${st.transfer_net} in total, Free Hit weeks left out). “1st wk” is the points the new player gave straight away. Wildcard moves are included.</p>`;
+  const chipTag = c => c === "wildcard" ? ' <span class="acc-flag" style="background:#e4dde8;color:#37003c">WC</span>' : (c === "freehit" ? ' <span class="acc-flag" style="background:#e4dde8;color:#37003c">FH</span>' : "");
+  const trows = tl.slice().reverse().map(t => [
+    `GW${t.gw}${chipTag(t.chip)}<span class="cmp-sub">${t.date.slice(5).replace("-", "/")}</span>`,
+    { v: `<span class="mt-in">▲</span> ${t.in.name}<br><span class="mt-out">▼</span> ${t.out.name}`, cls: "left" },
+    t.pending ? "next GW" : { v: `${t.got}<span class="cmp-sub">1st wk ${t.first ?? 0}</span>`, cls: "" },
+    t.pending ? "–" : t.out_pts,
+    t.pending ? "–" : { v: (t.net > 0 ? "+" : "") + t.net, cls: t.net > 0 ? "lo" : (t.net < 0 ? "hi" : "") },
+  ]);
+  out += accTable(["GW", "Moved", "Got", "Sold", "Net"], trows);
+  return out;
+}
+
 function mtCompare() {
   const t = mt.team;
   if (!(t.leagues || []).length) return `<div class="acc-empty">No leagues found for this team.</div>`;
@@ -1485,7 +1514,7 @@ function mtCompare() {
     }).join("");
     return `<tr class="${me ? "mt-me" : ""}"><td class="name">${m.rank ? m.rank + ". " : ""}${st.team_name}<span class="cmp-sub">${st.manager}${me ? " · you" : ""}</span></td>${cells}</tr>`;
   }).join("");
-  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column to sort. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. GK, DEF, MID and FWD are points your players in that position scored for you.</p>
+  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column to sort. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks.</p>
     <div class="acc-tbl mt-wide"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
 
   // --- me versus one manager
@@ -1510,6 +1539,7 @@ function mtCompare() {
         <div class="acc-tbl"><table><thead><tr><th>Category</th><th class="num">You</th><th class="num">${b.team_name}</th><th class="num">Gap</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }
   }
+  out += mtCmpDetail(C, loaded);
   return out;
 }
 
