@@ -1274,6 +1274,8 @@ async function mtLeaguePage(page) {
   renderMyTeam();
 }
 
+function mtLuck(v) { const n = Math.round(Number(v) * 10) / 10; return (n > 0 ? "+" : "") + n; }
+
 function mtMove(rank, last) {
   if (!rank || !last || rank === last) return "–";
   return rank < last ? `<span class="mt-up">▲ ${last - rank}</span>` : `<span class="mt-down">▼ ${rank - last}</span>`;
@@ -1291,7 +1293,10 @@ function mtSeason() {
     <div class="acc-tile"><b>${S.hits_cost ? "−" + S.hits_cost : 0}</b><span>Hits</span><i>${S.transfers} transfers made</i></div>
     <div class="acc-tile"><b>${S.captain_blanks}</b><span>Captain blanks</span><i>weeks your captain scored 3 or less</i></div>
     <div class="acc-tile"><b>${S.best_gw ? "GW" + S.best_gw : "—"}</b><span>Best week</span><i>${S.worst_gw ? "worst: GW" + S.worst_gw : ""}</i></div>
-  </div>`;
+    <div class="acc-tile"><b>${mtLuck(S.luck_total)}</b><span>Points from luck</span><i>goals ${mtLuck(S.luck_goals)} · assists ${mtLuck(S.luck_assists)} · clean sheets ${mtLuck(S.luck_cs)}</i></div>
+    <div class="acc-tile"><b>${S.points_no_luck}</b><span>Points without luck</span><i>total points minus luck</i></div>
+  </div>
+  <p class="mt-hint">${MT_LUCK_NOTE}</p>`;
   const chips = (t.chips || []).map(c => `${(MT_CHIP[c.name] || [c.name])[0]} (GW${c.event})`).join(" · ");
   const rows = gws.map(g => ({
     attr: `onclick="mtOpenGw(${g.gw})"`,
@@ -1321,6 +1326,7 @@ function mtGw() {
     lines.push(`Captain ${g.captain.name}${g.captain.was_vice ? " (vice took over, captain did not play)" : ""}: ${g.captain.pts} points, the armband added <b>+${g.captain.extra}</b>.`);
     if (g.best && g.regret > 0) lines.push(`Best player in your team: ${g.best.name} (${g.best.pts}). Captaining him would have added <b>${g.regret}</b> more.`);
   }
+  if (g.luck) lines.push(`Luck this week: <b>${mtLuck(g.luck)}</b> points (goals, assists and clean sheets beyond the chances created).`);
   if (g.autosubs.length) lines.push("Automatic substitutions: " + g.autosubs.map(a => `${a.in} on for ${a.out}`).join(", ") + ".");
   if (g.computed !== g.points) lines.push(`<span style="color:var(--mid)">Player points here add up to ${g.computed}. The difference is because our points data updates every few hours.</span>`);
   const head = `<div style="margin:0 0 .8rem">${lines.map(l => `<p class="mt-line">${l}</p>`).join("")}</div>`;
@@ -1375,16 +1381,22 @@ function mtLeagues() {
 function mtPlayers() {
   const rows = mt.season.players.map(p => [
     `<div class="pn">${playerFace(p.code)}<div>${p.name}<span class="cmp-sub">${p.team} · ${p.pos}</span></div></div>`,
-    p.weeks, p.started, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, p.bench_pts, p.captain_extra ? "+" + p.captain_extra : "",
+    p.weeks, p.started, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, p.bench_pts, p.captain_extra ? "+" + p.captain_extra : "", mtLuck(p.luck || 0),
   ]);
   return `<p class="acc-sub">Every player you have owned this season: weeks in your squad, weeks he counted, points he scored for you (captain doubling included), points he scored on your bench, and what the armband added.</p>`
-    + accTable(["Player", "Wks", "Played", "Pts", "Bench", "Capt"], rows);
+    + accTable(["Player", "Wks", "Played", "Pts", "Bench", "Capt", "Luck"], rows);
 }
 
 
 // --- My Team: compare managers in a league
+const MT_LUCK_NOTE = "<b>How luck is worked out.</b> For every player who counted for the manager each week: goals above or below his expected goals (xG) times the points per goal, assists above or below expected assists (xA) times 3, and clean sheets against the chance of one given how many chances the opponent created. The captain bonus doubles it. It is measured against the average Premier League player, so across the whole league luck adds up to zero. Positive means the manager's players ran hot. Bonus points, penalties and cards are not included. Elite finishers who beat xG every year show up as lucky, so treat it as an estimate.";
 const MT_ROWS = [
   { k: s => s.total_points, label: "Total points", better: "high" },
+  { k: s => s.points_no_luck ?? s.total_points, label: "Points without luck", better: "high" },
+  { k: s => s.luck_total ?? 0, label: "Points from luck", better: null },
+  { k: s => s.luck_goals ?? 0, label: "Luck: goals vs xG", better: null },
+  { k: s => s.luck_assists ?? 0, label: "Luck: assists vs xA", better: null },
+  { k: s => s.luck_cs ?? 0, label: "Luck: clean sheets", better: null },
   { k: s => s.avg_gw, label: "Average week", better: "high" },
   { k: s => s.best_gw, label: "Best week", better: "high" },
   { k: s => s.worst_gw, label: "Worst week", better: "high" },
@@ -1394,7 +1406,7 @@ const MT_ROWS = [
   { k: s => s.captain_blanks, label: "Captain blanks (3 pts or less)", better: "low" },
   { k: s => s.bench_points, label: "Points left on bench", better: "low" },
   { k: s => s.autosub_points, label: "Points from auto-subs", better: "high" },
-  { k: s => s.transfer_got ?? 0, label: "Points from players bought", better: "high" },
+  { k: s => s.transfer_got ?? 0, label: "Points scored by players bought (since bought)", better: "high" },
   { k: s => s.transfer_net ?? 0, label: "Net from transfers (vs players sold)", better: "high" },
   { k: s => s.hits, label: "Points lost to hits", better: "low" },
   { k: s => s.transfers, label: "Transfers made", better: null },
@@ -1405,6 +1417,8 @@ const MT_COLS = [
   { id: "bench", label: "Bench", k: s => s.bench_points, better: "low" },
   { id: "regret", label: "Regret", k: s => s.captain_regret, better: "low" },
   { id: "xfer", label: "Xfers", k: s => s.transfer_net ?? 0, better: "high" },
+  { id: "luck", label: "Luck", k: s => s.luck_total ?? 0, better: null },
+  { id: "skill", label: "No luck", k: s => s.points_no_luck ?? s.total_points, better: "high" },
   { id: "hits", label: "Hits", k: s => s.hits, better: "low" },
 ];
 
@@ -1462,7 +1476,8 @@ function mtVsHtml(a, b, nameB) {
       if (aw) { ca = "cmp-win"; wins++; } else { cb = "cmp-win"; losses++; }
     }
     const diff = Math.round((x - y) * 10) / 10;
-    return `<tr><td class="name">${r.label}</td><td class="num ${ca}">${x}</td><td class="num ${cb}">${y}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;
+    const lk = /^Luck|from luck/.test(r.label), f = v => lk ? mtLuck(v) : v;
+    return `<tr><td class="name">${r.label}</td><td class="num ${ca}">${f(x)}</td><td class="num ${cb}">${f(y)}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;
   }).join("");
   return `<p class="acc-sub">You win ${wins} categories, ${nameB} wins ${losses}. Green marks the better number in each row.</p>
     <div class="acc-tbl"><table><thead><tr><th>Category</th><th class="num">You</th><th class="num">${nameB}</th><th class="num">Gap</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1472,26 +1487,26 @@ function mtPlayersHtml(st) {
   const total = st.counted_total || 1;
   const prow = (st.players || []).map(p => [
     `<div class="pn">${playerFace(p.code)}<div>${p.name}<span class="cmp-sub">${p.team} · ${p.pos}</span></div></div>`,
-    p.weeks, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, Math.round(100 * p.points / total) + "%", p.captain_extra ? "+" + p.captain_extra : "",
+    p.weeks, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, Math.round(100 * p.points / total) + "%", p.captain_extra ? "+" + p.captain_extra : "", mtLuck(p.luck || 0),
   ]);
   return `<h3>Points by player: ${st.team_name}</h3><p class="acc-sub">Points each player scored for him over the season (captain doubling included), and his share of the ${total} points counted. Top ${prow.length} shown.</p>`
-    + accTable(["Player", "Wks", "Pts", "Share", "Capt"], prow);
+    + accTable(["Player", "Wks", "Pts", "Share", "Capt", "Luck"], prow);
 }
 
 function mtTransfersHtml(st) {
   const tl = st.transfer_list;
   let out = `<h3>Transfers: ${st.team_name}</h3>`;
   if (!tl || !tl.length) return out + `<div class="acc-empty">No transfers found this season.</div>`;
-  out += `<p class="acc-sub">Each player he bought: <b>Got</b> is the points the new player scored for him while he stayed in the squad (first-week points underneath). <b>Sold</b> is what the player he sold scored in those same weeks. Net is bought minus sold: ${st.transfer_net >= 0 ? "+" : ""}${st.transfer_net} in total. The players bought scored ${st.transfer_got} for him. Free Hit weeks are left out.</p>`;
+  out += `<p class="acc-sub">Each player he bought. <b>Since</b> is every point the new player scored from the week he was bought until he left the squad (the small line shows his first week, and how many of those points actually counted for the manager: not on the bench, with the captain bonus). <b>Sold</b> is what the player he sold scored in those same weeks. Net is Since minus Sold: ${st.transfer_net >= 0 ? "+" : ""}${st.transfer_net} in total. The players he bought scored ${st.transfer_got} since he bought them, and ${st.transfer_counted} of those counted for him. Free Hit weeks are left out.</p>`;
   const chipTag = c => c === "wildcard" ? ' <span class="acc-flag" style="background:#e4dde8;color:#37003c">WC</span>' : "";
   const trows = tl.slice().reverse().map(t => [
     `GW${t.gw}${chipTag(t.chip)}`,
     { v: `<span class="mt-in">▲</span> ${t.in.name}<br><span class="mt-out">▼</span> ${t.out.name}`, cls: "left" },
-    { v: `${t.got}<span class="cmp-sub">1st wk ${t.first ?? 0}</span>`, cls: "" },
+    { v: `${t.scored}<span class="cmp-sub">1st wk ${t.first ?? 0} · counted ${t.got}</span>`, cls: "" },
     t.out_pts,
     { v: (t.net > 0 ? "+" : "") + t.net, cls: t.net > 0 ? "lo" : (t.net < 0 ? "hi" : "") },
   ]);
-  return out + accTable(["GW", "Moved", "Got", "Sold", "Net"], trows);
+  return out + accTable(["GW", "Moved", "Since", "Sold", "Net"], trows);
 }
 
 function mtCmpDetail(C, loaded) {
@@ -1550,7 +1565,7 @@ function mtCompare() {
   const best = {};
   MT_COLS.forEach(c => {
     const vals = loaded.map(m => c.k(C.stats[m.entry]));
-    best[c.id] = c.better === "low" ? Math.min(...vals) : Math.max(...vals);
+    best[c.id] = c.better === "low" ? Math.min(...vals) : (c.better === "high" ? Math.max(...vals) : null);
   });
   let list = loaded.slice();
   if (C.sort) {
@@ -1564,12 +1579,14 @@ function mtCompare() {
     const st = C.stats[m.entry], me = m.entry === C.me;
     const cells = MT_COLS.map(c => {
       const v = c.k(st);
-      return `<td class="num ${v === best[c.id] ? "cmp-win" : ""}">${v}</td>`;
+      const shown = c.id === "luck" ? mtLuck(v) : v;
+      return `<td class="num ${best[c.id] !== null && v === best[c.id] ? "cmp-win" : ""}">${shown}</td>`;
     }).join("");
     return `<tr class="${me ? "mt-me" : ""}" onclick="mtCmpPick('${m.entry}')"><td class="name">${m.rank ? m.rank + ". " : ""}${st.team_name}<span class="cmp-sub">${st.manager}${me ? " · you" : ""}</span></td>${cells}</tr>`;
   }).join("");
-  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column heading to sort, or tap a manager to compare yourself with him below. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks.</p>
-    <div class="acc-tbl mt-wide"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column heading to sort, or tap a manager to compare yourself with him below. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks. Luck is points from finishing and clean sheets beyond what the chances deserved (explained below the table); No luck is total points minus luck.</p>
+    <div class="acc-tbl mt-wide"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>
+    <p class="mt-hint" style="margin-top:.5rem">${MT_LUCK_NOTE}</p>`;
 
   // --- me versus one manager
   const others = loaded.filter(m => m.entry !== C.me);
