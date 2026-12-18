@@ -95,6 +95,9 @@
     color:var(--fpl-purple);
   }
   .toggle-group button.active{background:var(--fpl-green);color:var(--fpl-purple-deep);}
+  .toggle-group{max-width:100%;overflow-x:auto;scrollbar-width:none;}
+  .toggle-group::-webkit-scrollbar{display:none;}
+  .toggle-group button{flex:none;white-space:nowrap;}
 
   table{width:100%;border-collapse:separate;border-spacing:0;font-size:.88rem;background:#fff;}
   thead th{
@@ -206,6 +209,53 @@
   .pf{display:inline-block;font-size:.62rem;line-height:1;padding:.18rem .3rem;margin:0 .15rem .15rem 0;border-radius:4px;border:1px solid var(--line);white-space:nowrap;}
   .pf.hi{background:#c9f7de;} .pf.mid{background:#f3f1f6;} .pf.lo{background:#fadadd;}
   .pred-note{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.7rem;color:var(--mid);font-style:italic;margin:0 0 .6rem;}
+  .mt-form{display:flex;gap:.5rem;margin:0 0 .5rem;font-family:"Helvetica Neue",Arial,sans-serif;}
+  .mt-form input{flex:1;min-width:0;font:inherit;font-size:.95rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:6px;background:#fff;}
+  .mt-form button, .mt-more{font:inherit;font-size:.85rem;font-weight:700;background:var(--fpl-green);color:var(--fpl-purple-deep);border:none;border-radius:6px;padding:.55rem 1rem;cursor:pointer;}
+  .mt-hint{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.72rem;color:var(--mid);line-height:1.4;margin:0 0 1rem;}
+  .mt-err{background:#fde8ea;border:1px solid #f3b6bc;color:#7a1620;border-radius:8px;padding:.7rem .9rem;margin:0 0 1rem;font-family:"Helvetica Neue",Arial,sans-serif;font-size:.82rem;}
+  .mt-team{margin:0 0 .8rem;font-family:"Helvetica Neue",Arial,sans-serif;}
+  .mt-team b{display:block;font-size:1.15rem;color:var(--fpl-purple);}
+  .mt-team span{font-size:.78rem;color:var(--mid);}
+  .mt-sub{display:flex;gap:.35rem;margin:0 0 .9rem;overflow-x:auto;scrollbar-width:none;font-family:"Helvetica Neue",Arial,sans-serif;}
+  .mt-sub button{flex:none;font:inherit;font-size:.8rem;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:.35rem .8rem;cursor:pointer;color:var(--fpl-purple);}
+  .mt-sub button.active{background:var(--fpl-purple);border-color:var(--fpl-purple);color:#fff;}
+  .acc tr[onclick]{cursor:pointer;}
+  .acc tr.mt-me td{background:#d3f3e0;font-weight:700;}
+  .acc tr.mt-off td{opacity:.55;}
+  .acc tr.mt-on td{background:#e6f8ee;}
+  .mt-gwnav{display:flex;align-items:center;gap:.5rem;margin:0 0 .7rem;font-family:"Helvetica Neue",Arial,sans-serif;}
+  .mt-gwnav button{font:inherit;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:6px;padding:.35rem .7rem;cursor:pointer;color:var(--fpl-purple);}
+  .mt-gwnav select{font:inherit;font-size:.9rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:6px;background:#fff;}
+  .mt-line{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.8rem;color:var(--ink);line-height:1.45;margin:.15rem 0;}
+  .mt-up{color:#0f6b3a;font-weight:700;} .mt-down{color:#a1272f;font-weight:700;}
+  .acc .mt-wide{overflow-x:auto;}
+  .acc .mt-wide table{min-width:560px;}
+  #table-wrap .acc .mt-wide table th:first-child, #table-wrap .acc .mt-wide table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:118px;max-width:140px;}
+  .acc .mt-wide tr.mt-me td{background:#ece3f3;}
+  .acc .mt-wide tr.mt-me td:first-child{background:#ece3f3;}
+  .mt-more{display:block;margin:.7rem auto 0;}
+  .acc-switch{display:inline-flex;margin:0 0 .8rem;border:1px solid var(--fpl-purple);border-radius:6px;overflow:hidden;font-family:"Helvetica Neue",Arial,sans-serif;}
+  .acc-switch button{font:inherit;font-size:.8rem;font-weight:600;background:#fff;border:none;padding:.4rem .8rem;cursor:pointer;color:var(--fpl-purple);}
+  .acc-switch button.active{background:var(--fpl-purple);color:#fff;}
+  .acc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:.5rem;margin:0 0 1.1rem;}
+  .acc-tile{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.6rem .7rem;font-family:"Helvetica Neue",Arial,sans-serif;}
+  .acc-tile b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums;color:var(--ink);}
+  .acc-tile span{display:block;font-size:.66rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mid);margin-top:.1rem;}
+  .acc-tile i{display:block;font-style:normal;font-size:.68rem;color:var(--mid);margin-top:.25rem;line-height:1.25;}
+  .acc h3{margin:1.3rem 0 .15rem;font-size:.95rem;color:var(--fpl-purple);}
+  .acc .acc-sub{margin:0 0 .5rem;font-family:"Helvetica Neue",Arial,sans-serif;font-size:.72rem;color:var(--mid);}
+  .acc .acc-tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;}
+  .acc .acc-tbl table{margin:0;}
+  #table-wrap .acc table th:first-child, #table-wrap .acc table td:first-child{position:static;min-width:0;max-width:none;width:auto;}
+  .acc table th, .acc table td{padding:.45rem .4rem;}
+  .acc table thead th{font-size:.58rem;}
+  .acc td.name .cmp-sub{display:block !important;margin-top:.05rem;}
+  .acc tr.acc-missed td{background:#fff6d6;}
+  .acc td.acc-missed-n{color:#7a5a00;font-weight:700;}
+  .acc-flag{display:inline-block;background:#ffe08a;color:#5c4300;font-size:.6rem;font-weight:700;padding:.05rem .3rem;border-radius:3px;letter-spacing:.02em;white-space:nowrap;}
+  .acc td.hi{color:#a1272f;font-weight:700;} .acc td.lo{color:#0f6b3a;font-weight:700;}
+  .acc-empty{padding:1.4rem 1rem;background:#fff;border:1px solid var(--line);border-radius:8px;font-family:"Helvetica Neue",Arial,sans-serif;font-size:.85rem;color:var(--mid);line-height:1.45;}
   .cmp-win{background:#d3f3e0 !important;color:#0f5f35;font-weight:800;}
   .cmp-head{font-size:.95rem;font-weight:800;color:var(--ink);white-space:normal !important;line-height:1.2;}
   .cmp-sub{font-size:.7rem;font-weight:500;color:var(--mid);display:block;margin-top:.15rem;}
@@ -289,6 +339,8 @@
       <button data-view="fixtures">Fixtures</button>
       <button data-view="predicted">Predicted</button>
       <button data-view="compare">Compare</button>
+      <button data-view="accuracy">Accuracy</button>
+      <button data-view="myteam">My Team</button>
       <button data-view="results">Results</button>
     </div>
     <select id="position-filter">
@@ -655,10 +707,6 @@ async function loadFixtureTicker() {
         const xgKey = diffKey.replace("Diff", "Xg"); // atkDiff -> atkXg, defDiff -> defXg
         const xgVal = f[xgKey];
         const xgLabel = diffKey === "atkDiff" ? "xGC" : "xG"; // attacking ticker cares about opponent's xG conceded; defensive ticker cares about opponent's xG scored
-        const redGws = diffKey === "atkDiff" ? f.atkRedGws : f.defRedGws;
-        const redNote = redGws && redGws.length
-          ? `<span class="odds" style="color:#2b0000;background:#ffe08a;border-radius:3px;padding:0 .2rem;display:inline-block;margin-top:.1rem;">⚠ RC GW${redGws.join(",")}</span>`
-          : "";
         const color = diff ? RATING_COLOR[diff] : "var(--mid)";
         const odds = oddsLine(f);
         return `<div class="chip" style="background:${color}">
@@ -666,7 +714,6 @@ async function loadFixtureTicker() {
           <span class="venue">${f.venue} · GW${f.gw}</span>
           ${xgVal != null ? `<span class="odds">${xgLabel} ${xgVal.toFixed(2)}</span>` : ""}
           ${odds ? `<span class="odds">${odds}</span>` : ""}
-          ${redNote}
         </div>`;
       }).join("");
       return `<div class="ticker-row"><div class="team">${teamBadge(r.team_id, 22)}${teamLink}${avgBadge}</div><div class="fixtures">${chips}</div></div>`;
@@ -697,7 +744,6 @@ async function loadFixtureTicker() {
     <div class="ticker-heading">Defensive fixture ticker</div>
     <div class="ticker-sub">Difficulty = strength of the opponent's xG at that venue. Green = blunt attack, good clean-sheet odds.</div>
     <div>${buildTicker("defDiff")}</div>
-    <div class="ticker-sub" style="margin-top:1rem;">⚠ on a chip = a red card may be distorting that number. Full breakdown with raw xG figures is on the <strong>Teams</strong> tab.</div>
   `;
 }
 
@@ -1048,6 +1094,441 @@ document.getElementById("table-wrap").addEventListener("click", (e) => {
   loadResults();
 });
 
+
+// ---------------------------------------------------------------- Accuracy
+let accData = null, accMode = "backtest";
+
+async function loadAccuracy() {
+  const wrap = document.getElementById("table-wrap");
+  wrap.innerHTML = `<div class="loading">Loading…</div>`;
+  try {
+    const res = await fetch(`${API_BASE}/api/accuracy`);
+    if (!res.ok) throw new Error(res.status);
+    accData = await res.json();
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty">Could not load the accuracy report yet.</div>`;
+    return;
+  }
+  renderAccuracy();
+}
+
+function accSetMode(m) { accMode = m; renderAccuracy(); }
+
+function accSigned(v) { return v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(2); }
+function accNum(v, d = 2) { return v == null ? "—" : Number(v).toFixed(d); }
+
+function accTable(head, rows) {
+  const th = head.map((h, i) => `<th class="${i ? "num" : ""}">${h}</th>`).join("");
+  const body = rows.map(row => { const r = Array.isArray(row) ? row : row.cells; const rc = Array.isArray(row) ? "" : (row.cls || "");
+    return `<tr class="${rc}" ${Array.isArray(row) ? "" : (row.attr || "")}>${r.map((c, i) => {
+    const cell = (c && typeof c === "object") ? c : { v: c };
+    const cls = [i === 0 ? "name" : "num", cell.cls || ""].join(" ").trim();
+    return `<td class="${cls}">${cell.v}</td>`;
+  }).join("")}</tr>`; }).join("");
+  return `<div class="acc-tbl"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function accBiasCell(v) {
+  if (v == null) return "—";
+  return { v: accSigned(v), cls: v >= 0.3 ? "hi" : (v <= -0.3 ? "lo" : "") };
+}
+
+function accSection(s, scopeText) {
+  const o = s.overall;
+  const beats = (o.baseline_mae != null && o.model_mae_same_rows != null)
+    ? (o.model_mae_same_rows < o.baseline_mae ? "Model is closer than the simple average" : "Simple average is closer than the model")
+    : "";
+  const tiles = `
+    <div class="acc-tiles">
+      <div class="acc-tile"><b>${o.n.toLocaleString()}</b><span>Player-games</span><i>${scopeText}</i></div>
+      <div class="acc-tile"><b>${accNum(o.avg_pred)}</b><span>Avg predicted</span><i>points per player-game</i></div>
+      <div class="acc-tile"><b>${accNum(o.avg_actual)}</b><span>Avg actual</span><i>points per player-game</i></div>
+      <div class="acc-tile"><b>${accSigned(o.bias)}</b><span>Bias</span><i>${Math.abs(o.bias) < 0.05 ? "about right on average" : (o.bias > 0 ? "model runs too high" : "model runs too low")}</i></div>
+      <div class="acc-tile"><b>${accNum(o.mae)}</b><span>Average miss</span><i>points off, either way</i></div>
+      <div class="acc-tile"><b>${accNum(o.corr)}</b><span>Ranking match</span><i>1.00 = perfect order</i></div>
+      <div class="acc-tile"><b>${accNum(o.baseline_mae)}</b><span>Simple average</span><i>${beats}</i></div>
+      <div class="acc-tile"><b>${accNum(o.did_not_play_pct, 1)}%</b><span>Did not play</span><i>0 minutes in the game</i></div>
+      ${s.played_only ? `<div class="acc-tile"><b>${accSigned(s.played_only.bias)}</b><span>Bias if he played</span><i>ignoring missed games, avg miss ${accNum(s.played_only.mae)}</i></div>` : ""}
+    </div>`;
+
+  const pos = accTable(["Position", "Games", "Predicted", "Actual", "Bias", "Avg miss"],
+    s.by_position.map(r => [r.position, r.n, accNum(r.avg_pred), accNum(r.avg_actual), accBiasCell(r.bias), accNum(r.mae)]));
+  const gw = accTable(["GW", "Games", "Predicted", "Actual", "Bias", "Avg miss"],
+    s.by_gw.map(r => ["GW" + r.gw, r.n, accNum(r.avg_pred), accNum(r.avg_actual), accBiasCell(r.bias), accNum(r.mae)]));
+  const cal = accTable(["Predicted", "Games", "Avg predicted", "Avg actual"],
+    s.calibration.map(r => [r.label + " pts", r.n, accNum(r.avg_pred), accNum(r.avg_actual)]));
+  const pl = list => accTable(["Player", "Games", "Missed", "Predicted", "Actual", "Gap"],
+    list.map(r => ({ cls: r.missed ? "acc-missed" : "", cells: [`${r.name} <span class="cmp-sub" style="display:inline">${r.team} · ${r.position}</span>`, r.n, r.missed ? { v: `${r.missed} of ${r.n}`, cls: "acc-missed-n" } : "0", accNum(r.avg_pred), accNum(r.avg_actual), accSigned(r.diff)] })));
+  const ms = list => accTable(["Player", "GW", "Predicted", "Actual", "Mins"],
+    list.map(r => ({ cls: r.missed ? "acc-missed" : "", cells: [`${r.name} <span class="cmp-sub" style="display:inline">${r.team}</span>${r.missed ? ' <span class="acc-flag">missed game</span>' : ""}`, r.gw, accNum(r.predicted), r.actual, r.minutes ?? "—"] })));
+
+  return tiles + `
+    <h3>By position</h3><p class="acc-sub">Bias is predicted minus actual. Red means the model was too high, green too low.</p>${pos}
+    <h3>By gameweek</h3><p class="acc-sub">Did the model get better or worse as the season went on?</p>${gw}
+    <h3>When it says X, what happens?</h3><p class="acc-sub">Players grouped by predicted points. If the model is well calibrated, the two averages match.</p>${cal}
+    <h3>Players the model rates too high</h3><p class="acc-sub">Average predicted minus actual per game. <span class="acc-flag">Yellow</span> rows include games the player missed, so part of the gap is a missed game, not a model mistake.</p>${pl(s.players_over)}
+    <h3>Players the model rates too low</h3><p class="acc-sub">Average actual minus predicted per game.</p>${pl(s.players_under)}
+    <h3>Biggest single misses: predicted high, scored low</h3><p class="acc-sub"><span class="acc-flag">Yellow</span> rows are games the player did not play, so they are not model mistakes.</p>${ms(s.misses_over)}
+    <h3>Biggest single misses: scored far more than predicted</h3>${ms(s.misses_under)}`;
+}
+
+function renderAccuracy() {
+  const wrap = document.getElementById("table-wrap");
+  const d = accData || {};
+  const sw = `<div class="acc-switch">
+      <button class="${accMode === "backtest" ? "active" : ""}" onclick="accSetMode('backtest')">Rebuilt past</button>
+      <button class="${accMode === "live" ? "active" : ""}" onclick="accSetMode('live')">Live log</button>
+    </div>`;
+  let body = "";
+  const minp = d.min_prior_minutes || 300;
+  if (accMode === "backtest") {
+    const b = d.backtest;
+    if (!b) {
+      body = `<div class="acc-empty">The rebuilt comparison is not in the data yet. It is created on the next data update.</div>`;
+    } else {
+      body = `<p class="pred-note">For each gameweek from GW${b.gw_from} to GW${b.gw_to}, the model was run again using only what was known before that gameweek, then compared with the points players really scored. Players with at least ${minp} minutes before the gameweek. Injury news was not known, so players who were out count as misses. Yellow cards and saves are estimated from season totals.</p>`
+           + accSection(b, `GW${b.gw_from}–GW${b.gw_to}`);
+    }
+  } else {
+    const l = d.live || { logged: [], summary: null };
+    const finished = l.logged.filter(x => x.finished);
+    if (!l.logged.length) {
+      body = `<div class="acc-empty">Nothing saved yet. From the next data update, the exact predictions made before each gameweek are saved here and compared with real points once the gameweek ends.</div>`;
+    } else if (!l.summary) {
+      const last = l.logged[l.logged.length - 1];
+      body = `<div class="acc-empty">Saved predictions for GW${last.gw} (${last.n} players, first saved ${String(last.first || "").slice(0, 10)}). The comparison appears when GW${last.gw} is finished.</div>`;
+    } else {
+      const gws = finished.map(x => "GW" + x.gw).join(", ");
+      body = `<p class="pred-note">The exact predictions the app made before each gameweek (saved at each update, frozen once the team kicked off), compared with real points. Finished so far: ${gws}.</p>`
+           + accSection(l.summary, gws);
+    }
+  }
+  wrap.innerHTML = `<div class="acc">${sw}${body}</div>`;
+}
+
+
+// ---------------------------------------------------------------- My Team
+const MT_CHIP = { wildcard: ["Wildcard", "WC"], freehit: ["Free Hit", "FH"], bboost: ["Bench Boost", "BB"], "3xc": ["Triple Captain", "TC"] };
+let mt = { id: null, team: null, season: null, sub: "season", gw: null, league: null, cmp: null, error: "", busy: false };
+
+function mtSaved() { try { return localStorage.getItem("pl_fpl_id") || ""; } catch (e) { return ""; } }
+function mtSave(v) { try { if (v) localStorage.setItem("pl_fpl_id", v); else localStorage.removeItem("pl_fpl_id"); } catch (e) {} }
+function mtShort(n) { const p = String(n || "").trim().split(" "); return p.length > 1 ? p[p.length - 1] : (n || ""); }
+
+async function mtFetch(path) {
+  const res = await fetch(`${API_BASE}${path}`);
+  if (!res.ok) {
+    let msg = "Something went wrong. Try again in a minute.";
+    try { msg = (await res.json()).detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+async function loadMyTeam() {
+  if (!mt.team && mtSaved() && !mt.busy) { mt.id = mtSaved(); await mtLoad(mt.id); return; }
+  renderMyTeam();
+}
+
+async function mtLoad(id) {
+  id = String(id || "").replace(/\D/g, "");
+  if (!id) { mt.error = "Type your FPL team ID (numbers only)."; renderMyTeam(); return; }
+  mt.busy = true; mt.error = ""; mt.id = id;
+  document.getElementById("table-wrap").innerHTML = `<div class="loading">Loading your team…</div>`;
+  try {
+    const [team, season] = await Promise.all([mtFetch(`/api/fpl/team/${id}`), mtFetch(`/api/fpl/team/${id}/season`)]);
+    mt.team = team; mt.season = season; mt.league = null; mt.cmp = null; mt.sub = "season";
+    mt.gw = season.gameweeks.length ? season.gameweeks[season.gameweeks.length - 1].gw : null;
+    mtSave(id);
+  } catch (err) {
+    mt.error = err.message; mt.team = null; mt.season = null;
+  }
+  mt.busy = false;
+  renderMyTeam();
+}
+
+function mtSubmit() { mtLoad(document.getElementById("mt-id").value); }
+function mtForget() { mtSave(""); mt = { id: null, team: null, season: null, sub: "season", gw: null, league: null, cmp: null, error: "", busy: false }; renderMyTeam(); }
+function mtSetSub(x) { mt.sub = x; renderMyTeam(); }
+function mtOpenGw(g) { mt.gw = g; mt.sub = "gw"; renderMyTeam(); window.scrollTo(0, 0); }
+function mtStepGw(d) {
+  const list = mt.season.gameweeks.map(g => g.gw); const i = list.indexOf(mt.gw) + d;
+  if (i >= 0 && i < list.length) { mt.gw = list[i]; renderMyTeam(); }
+}
+
+async function mtOpenLeague(id, kind) {
+  mt.league = { id, kind, name: "", rows: [], page: 0, has_next: false, loading: true };
+  renderMyTeam();
+  await mtLeaguePage(1);
+}
+async function mtLeaguePage(page) {
+  const L = mt.league;
+  try {
+    const d = await mtFetch(`/api/fpl/league/${L.id}?kind=${L.kind}&page=${page}`);
+    L.name = d.name || L.name; L.rows = L.rows.concat(d.rows); L.page = d.page; L.has_next = d.has_next; L.error = "";
+  } catch (err) { L.error = err.message; }
+  L.loading = false;
+  renderMyTeam();
+}
+
+function mtMove(rank, last) {
+  if (!rank || !last || rank === last) return "–";
+  return rank < last ? `<span class="mt-up">▲ ${last - rank}</span>` : `<span class="mt-down">▼ ${rank - last}</span>`;
+}
+function mtPtsCls(v) { return v >= 8 ? "lo" : (v <= 0 ? "hi" : ""); }
+
+function mtSeason() {
+  const t = mt.team, S = mt.season.summary, gws = mt.season.gameweeks;
+  const tiles = `<div class="acc-tiles">
+    <div class="acc-tile"><b>${(S.total_points ?? t.overall_points ?? 0).toLocaleString()}</b><span>Total points</span><i>after hits</i></div>
+    <div class="acc-tile"><b>${t.overall_rank ? Number(t.overall_rank).toLocaleString() : "—"}</b><span>Overall rank</span><i>GW${t.current_event ?? ""}</i></div>
+    <div class="acc-tile"><b>+${S.captain_extra}</b><span>From captaincy</span><i>extra points from the armband over ${S.weeks} weeks</i></div>
+    <div class="acc-tile"><b>${S.captain_regret}</b><span>Captain regret</span><i>extra points if you had captained your best player each week</i></div>
+    <div class="acc-tile"><b>${S.bench_points}</b><span>Bench points</span><i>left on the bench${S.bench_points_boost ? `, plus ${S.bench_points_boost} that counted with Bench Boost` : ""}</i></div>
+    <div class="acc-tile"><b>${S.hits_cost ? "−" + S.hits_cost : 0}</b><span>Hits</span><i>${S.transfers} transfers made</i></div>
+    <div class="acc-tile"><b>${S.captain_blanks}</b><span>Captain blanks</span><i>weeks your captain scored 2 or less</i></div>
+    <div class="acc-tile"><b>${S.best_gw ? "GW" + S.best_gw : "—"}</b><span>Best week</span><i>${S.worst_gw ? "worst: GW" + S.worst_gw : ""}</i></div>
+  </div>`;
+  const chips = (t.chips || []).map(c => `${(MT_CHIP[c.name] || [c.name])[0]} (GW${c.event})`).join(" · ");
+  const rows = gws.map(g => ({
+    attr: `onclick="mtOpenGw(${g.gw})"`,
+    cells: ["GW" + g.gw,
+      { v: g.points, cls: g.points >= 70 ? "lo" : (g.points < 40 ? "hi" : "") },
+      g.captain ? `${mtShort(g.captain.name)} ${g.captain.pts}${g.captain.was_vice ? " (VC)" : ""}` : "—",
+      g.bench_points || 0,
+      g.hit ? "−" + g.hit : "",
+      g.chip ? (MT_CHIP[g.chip] || [g.chip, g.chip])[1] : ""],
+  }));
+  return tiles + (chips ? `<p class="mt-hint">Chips used: ${chips}</p>` : "")
+    + `<h3>Week by week</h3><p class="acc-sub">Tap a week to see every player. Captain shows his raw points; the armband doubles them (Triple Captain triples).</p>`
+    + accTable(["GW", "Pts", "Captain", "Bench", "Hit", "Chip"], rows)
+    + `<p class="mt-hint" style="margin-top:.6rem">${mt.season.points_note}</p>`;
+}
+
+function mtGw() {
+  const gws = mt.season.gameweeks;
+  if (!gws.length) return `<div class="acc-empty">No gameweeks played yet.</div>`;
+  const g = gws.find(x => x.gw === mt.gw) || gws[gws.length - 1];
+  const opts = gws.map(x => `<option value="${x.gw}" ${x.gw === g.gw ? "selected" : ""}>GW${x.gw}</option>`).join("");
+  const nav = `<div class="mt-gwnav"><button onclick="mtStepGw(-1)">‹</button>
+    <select onchange="mt.gw=Number(this.value);renderMyTeam()">${opts}</select><button onclick="mtStepGw(1)">›</button></div>`;
+  const chip = g.chip ? ` · ${(MT_CHIP[g.chip] || [g.chip])[0]}` : "";
+  const lines = [`<b>${g.points} points</b>${g.hit ? ` (−${g.hit} hit)` : ""}${chip} · bench ${g.bench_points} · GW rank ${g.rank ? Number(g.rank).toLocaleString() : "—"}`];
+  if (g.captain) {
+    lines.push(`Captain ${g.captain.name}${g.captain.was_vice ? " (vice took over, captain did not play)" : ""}: ${g.captain.pts} points, the armband added <b>+${g.captain.extra}</b>.`);
+    if (g.best && g.regret > 0) lines.push(`Best player in your team: ${g.best.name} (${g.best.pts}). Captaining him would have added <b>${g.regret}</b> more.`);
+  }
+  if (g.autosubs.length) lines.push("Automatic substitutions: " + g.autosubs.map(a => `${a.in} on for ${a.out}`).join(", ") + ".");
+  if (g.computed !== g.points) lines.push(`<span style="color:var(--mid)">Player points here add up to ${g.computed}. The difference is because our points data updates every few hours.</span>`);
+  const head = `<div style="margin:0 0 .8rem">${lines.map(l => `<p class="mt-line">${l}</p>`).join("")}</div>`;
+
+  const prow = r => {
+    const tags = (r.captain ? `<span class="acc-flag">${g.chip === "3xc" ? "TC" : "C"}</span> ` : "")
+      + (r.vice ? `<span class="acc-flag" style="background:#e4dde8;color:#37003c">VC</span> ` : "")
+      + (r.armband && !r.captain ? `<span class="acc-flag">C</span> ` : "")
+      + (r.sub_in ? `<span class="acc-flag" style="background:#9be8bd;color:#0b4727">on</span> ` : "")
+      + (r.sub_out ? `<span class="acc-flag" style="background:#f6c2c7;color:#6b1219">off</span> ` : "");
+    const name = `<div class="pn">${playerFace(r.code)}<div>${r.name} ${tags}<span class="cmp-sub">${r.team} · ${r.pos} · ${r.minutes}'</span></div></div>`;
+    return { cls: r.sub_out ? "mt-off" : (r.sub_in ? "mt-on" : ""),
+      cells: [name, { v: r.pts, cls: mtPtsCls(r.pts) }, r.counted ? "×" + r.mult : "–", { v: r.counted ? r.total : "", cls: r.counted ? mtPtsCls(r.total) : "" }] };
+  };
+  const starters = g.rows.filter(r => r.starter), bench = g.rows.filter(r => !r.starter);
+  return nav + head
+    + `<h3>Starting XI</h3>` + accTable(["Player", "Pts", "Mult", "Counted"], starters.map(prow))
+    + `<h3>Bench</h3><p class="acc-sub">${g.chip === "bboost" ? "Bench Boost: all four counted." : "Only players marked “on” scored for you."}</p>`
+    + accTable(["Player", "Pts", "Mult", "Counted"], bench.map(prow));
+}
+
+function mtLeagues() {
+  const t = mt.team, ls = t.leagues || [];
+  if (!ls.length) return `<div class="acc-empty">No leagues found for this team.</div>`;
+  const rows = ls.map(l => ({
+    attr: `onclick="mtOpenLeague(${l.id}, '${l.kind}')"`,
+    cls: mt.league && mt.league.id === l.id ? "mt-me" : "",
+    cells: [`${l.name} <span class="cmp-sub" style="display:inline">${l.kind === "h2h" ? "head to head" : (l.league_type === "s" ? "FPL league" : "classic")}</span>`,
+            l.rank ? Number(l.rank).toLocaleString() : "—", mtMove(l.rank, l.last_rank)],
+  }));
+  let out = `<p class="acc-sub">Tap a league to see its table.</p>` + accTable(["League", "Rank", "Move"], rows);
+  const L = mt.league;
+  if (L) {
+    if (L.error) out += `<div class="mt-err" style="margin-top:.8rem">${L.error}</div>`;
+    if (L.loading) out += `<div class="loading">Loading table…</div>`;
+    if (L.rows.length) {
+      const h2h = L.kind === "h2h";
+      const lr = L.rows.map(r => ({
+        cls: String(r.entry) === String(mt.id) ? "mt-me" : "",
+        cells: [`${r.rank}. ${r.team} <span class="cmp-sub" style="display:inline">${r.manager || ""}</span>`,
+                mtMove(r.rank, r.last_rank), h2h ? `${r.won ?? 0}-${r.drawn ?? 0}-${r.lost ?? 0}` : (r.gw_points ?? ""), r.total],
+      }));
+      out += `<h3>${L.name || "League"}</h3>` + accTable(["Team", "Move", h2h ? "W-D-L" : "GW", h2h ? "Pts" : "Total"], lr);
+      if (L.has_next) out += `<button class="mt-more" onclick="mtLeaguePage(mt.league.page + 1)">Show more</button>`;
+    }
+  }
+  return out;
+}
+
+function mtPlayers() {
+  const rows = mt.season.players.map(p => [
+    `<div class="pn">${playerFace(p.code)}<div>${p.name}<span class="cmp-sub">${p.team} · ${p.pos}</span></div></div>`,
+    p.weeks, p.started, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, p.bench_pts, p.captain_extra ? "+" + p.captain_extra : "",
+  ]);
+  return `<p class="acc-sub">Every player you have owned this season: weeks in your squad, weeks he counted, points he scored for you (captain doubling included), points he scored on your bench, and what the armband added.</p>`
+    + accTable(["Player", "Wks", "Played", "Pts", "Bench", "Capt"], rows);
+}
+
+
+// --- My Team: compare managers in a league
+const MT_ROWS = [
+  { k: s => s.total_points, label: "Total points", better: "high" },
+  { k: s => s.avg_gw, label: "Average week", better: "high" },
+  { k: s => s.best_gw, label: "Best week", better: "high" },
+  { k: s => s.worst_gw, label: "Worst week", better: "high" },
+  { k: s => s.captain_extra, label: "From captaincy (armband bonus)", better: "high" },
+  { k: s => s.captain_total, label: "Points scored by captains", better: "high" },
+  { k: s => s.captain_regret, label: "Captain regret", better: "low" },
+  { k: s => s.captain_blanks, label: "Captain blanks (2 pts or less)", better: "low" },
+  { k: s => s.bench_points, label: "Points left on bench", better: "low" },
+  { k: s => s.autosub_points, label: "Points from auto-subs", better: "high" },
+  { k: s => s.pos.GK, label: "Points from goalkeepers", better: "high" },
+  { k: s => s.pos.DEF, label: "Points from defenders", better: "high" },
+  { k: s => s.pos.MID, label: "Points from midfielders", better: "high" },
+  { k: s => s.pos.FWD, label: "Points from forwards", better: "high" },
+  { k: s => s.hits, label: "Points lost to hits", better: "low" },
+  { k: s => s.transfers, label: "Transfers made", better: null },
+];
+const MT_COLS = [
+  { id: "pts", label: "Pts", k: s => s.total_points, better: "high" },
+  { id: "cap", label: "Capt+", k: s => s.captain_extra, better: "high" },
+  { id: "bench", label: "Bench", k: s => s.bench_points, better: "low" },
+  { id: "gk", label: "GK", k: s => s.pos.GK, better: "high" },
+  { id: "def", label: "DEF", k: s => s.pos.DEF, better: "high" },
+  { id: "mid", label: "MID", k: s => s.pos.MID, better: "high" },
+  { id: "fwd", label: "FWD", k: s => s.pos.FWD, better: "high" },
+  { id: "regret", label: "Regret", k: s => s.captain_regret, better: "low" },
+  { id: "hits", label: "Hits", k: s => s.hits, better: "low" },
+];
+
+function mtCmpOptions() {
+  return (mt.team.leagues || []).map(l => `<option value="${l.id}|${l.kind}" ${mt.cmp && mt.cmp.key === l.id + "|" + l.kind ? "selected" : ""}>${l.name}</option>`).join("");
+}
+
+async function mtCmpStart() {
+  const sel = document.getElementById("mt-cmp-league").value.split("|");
+  const n = Number(document.getElementById("mt-cmp-n").value);
+  const me = String(mt.id);
+  mt.cmp = { key: sel.join("|"), n, members: [], stats: {}, done: 0, total: 0, failed: 0, running: true, sort: null, vs: null, error: "", me };
+  renderMyTeam();
+  const C = mt.cmp;
+  let rows = [];
+  try {
+    const d = await mtFetch(`/api/fpl/league/${sel[0]}?kind=${sel[1]}&page=1`);
+    C.name = d.name; rows = d.rows.slice(0, n);
+  } catch (err) { C.error = err.message; C.running = false; renderMyTeam(); return; }
+  C.members = rows.map(r => ({ entry: String(r.entry), team: r.team, manager: r.manager, rank: r.rank }));
+  if (!C.members.some(m => m.entry === me)) C.members.push({ entry: me, team: mt.team.team_name, manager: mt.team.manager, rank: null });
+  C.total = C.members.length;
+  renderMyTeam();
+  let next = 0;
+  const worker = async () => {
+    while (next < C.members.length) {
+      const m = C.members[next++];
+      try { C.stats[m.entry] = await mtFetch(`/api/fpl/team/${m.entry}/stats`); }
+      catch (err) { C.failed++; if (!C.error) C.error = err.message; }
+      C.done++;
+      if (mt.cmp === C && mt.sub === "compare") renderMyTeam();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  C.running = false;
+  if (mt.cmp === C && mt.sub === "compare") renderMyTeam();
+}
+
+function mtCmpSort(id) { const C = mt.cmp; C.sort = (C.sort && C.sort.id === id && C.sort.dir === "desc") ? { id, dir: "asc" } : { id, dir: "desc" }; renderMyTeam(); }
+function mtCmpVs(v) { mt.cmp.vs = v || null; renderMyTeam(); }
+
+function mtCompare() {
+  const t = mt.team;
+  if (!(t.leagues || []).length) return `<div class="acc-empty">No leagues found for this team.</div>`;
+  const C = mt.cmp;
+  const form = `<p class="acc-sub">Pick a league and compare yourself with the managers in it, in every category. It reads each manager's whole season, so large leagues take a little while.</p>
+    <div class="mt-form" style="flex-wrap:wrap"><select id="mt-cmp-league" style="flex:1;min-width:150px;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff">${mtCmpOptions()}</select>
+    <select id="mt-cmp-n" style="font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff">
+      ${[10, 20, 50].map(n => `<option value="${n}" ${C && C.n === n ? "selected" : (!C && n === 20 ? "selected" : "")}>Top ${n}</option>`).join("")}</select>
+    <button onclick="mtCmpStart()">Compare</button></div>`;
+  if (!C) return form;
+  let out = form;
+  if (C.error && !C.members.length) return out + `<div class="mt-err">${C.error}</div>`;
+  if (C.running) out += `<p class="mt-hint">Loaded ${C.done} of ${C.total} managers…</p>`;
+  else if (C.failed) out += `<div class="mt-err">${C.failed} manager(s) could not be loaded. ${C.error}</div>`;
+  const loaded = C.members.filter(m => C.stats[m.entry]);
+  if (!loaded.length) return out;
+
+  // --- table of managers
+  const best = {};
+  MT_COLS.forEach(c => {
+    const vals = loaded.map(m => c.k(C.stats[m.entry]));
+    best[c.id] = c.better === "low" ? Math.min(...vals) : Math.max(...vals);
+  });
+  let list = loaded.slice();
+  if (C.sort) {
+    const col = MT_COLS.find(c => c.id === C.sort.id);
+    list.sort((a, b) => (C.sort.dir === "desc" ? 1 : -1) * (col.k(C.stats[b.entry]) - col.k(C.stats[a.entry])));
+  } else {
+    list.sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+  }
+  const th = [`<th>Manager</th>`].concat(MT_COLS.map(c => `<th class="num ${C.sort && C.sort.id === c.id ? "sorted" : ""} ${C.sort && C.sort.id === c.id && C.sort.dir === "asc" ? "asc" : ""}" onclick="mtCmpSort('${c.id}')" style="cursor:pointer">${c.label}</th>`)).join("");
+  const body = list.map(m => {
+    const st = C.stats[m.entry], me = m.entry === C.me;
+    const cells = MT_COLS.map(c => {
+      const v = c.k(st);
+      return `<td class="num ${v === best[c.id] ? "cmp-win" : ""}">${v}</td>`;
+    }).join("");
+    return `<tr class="${me ? "mt-me" : ""}"><td class="name">${m.rank ? m.rank + ". " : ""}${st.team_name}<span class="cmp-sub">${st.manager}${me ? " · you" : ""}</span></td>${cells}</tr>`;
+  }).join("");
+  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column to sort. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. GK, DEF, MID and FWD are points your players in that position scored for you.</p>
+    <div class="acc-tbl mt-wide"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+
+  // --- me versus one manager
+  const others = loaded.filter(m => m.entry !== C.me);
+  if (C.stats[C.me] && others.length) {
+    const opts = `<option value="">Choose a manager…</option>` + others.map(m => `<option value="${m.entry}" ${C.vs === m.entry ? "selected" : ""}>${m.rank ? m.rank + ". " : ""}${C.stats[m.entry].team_name}</option>`).join("");
+    out += `<h3>You against one manager</h3><div class="mt-form"><select style="flex:1;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff" onchange="mtCmpVs(this.value)">${opts}</select></div>`;
+    if (C.vs && C.stats[C.vs]) {
+      const a = C.stats[C.me], b = C.stats[C.vs];
+      let wins = 0, losses = 0;
+      const rows = MT_ROWS.map(r => {
+        const x = r.k(a), y = r.k(b);
+        let ca = "", cb = "";
+        if (r.better && x !== y) {
+          const aw = r.better === "high" ? x > y : x < y;
+          if (aw) { ca = "cmp-win"; wins++; } else { cb = "cmp-win"; losses++; }
+        }
+        const diff = Math.round((x - y) * 10) / 10;
+        return `<tr><td class="name">${r.label}</td><td class="num ${ca}">${x}</td><td class="num ${cb}">${y}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;
+      }).join("");
+      out += `<p class="acc-sub">You win ${wins} categories, ${b.team_name} wins ${losses}. Green marks the better number in each row.</p>
+        <div class="acc-tbl"><table><thead><tr><th>Category</th><th class="num">You</th><th class="num">${b.team_name}</th><th class="num">Gap</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+  }
+  return out;
+}
+
+function renderMyTeam() {
+  const wrap = document.getElementById("table-wrap");
+  const form = `<div class="mt-form"><input id="mt-id" type="text" inputmode="numeric" placeholder="Your FPL team ID" value="${mt.id || ""}" onkeydown="if(event.key==='Enter')mtSubmit()"><button onclick="mtSubmit()">Load</button></div>`;
+  const hint = `<p class="mt-hint">Find your ID: open fantasy.premierleague.com, tap <b>Points</b>, and look at the address bar. The number after <b>/entry/</b> is your ID. It is public information and no password is needed.</p>`;
+  let body = "";
+  if (mt.error) body += `<div class="mt-err">${mt.error}</div>`;
+  if (!mt.team) { wrap.innerHTML = `<div class="acc mt">${form}${hint}${body}</div>`; return; }
+  const t = mt.team;
+  const sub = ["season", "gw", "leagues", "compare", "players"], names = { season: "Season", gw: "Gameweek", leagues: "Leagues", compare: "Compare", players: "Players" };
+  const tabs = `<div class="mt-sub">${sub.map(k => `<button class="${mt.sub === k ? "active" : ""}" onclick="mtSetSub('${k}')">${names[k]}</button>`).join("")}</div>`;
+  const content = mt.sub === "season" ? mtSeason() : mt.sub === "gw" ? mtGw() : mt.sub === "leagues" ? mtLeagues() : mt.sub === "compare" ? mtCompare() : mtPlayers();
+  wrap.innerHTML = `<div class="acc mt">${form}
+    <div class="mt-team"><b>${t.team_name}</b><span>${t.manager}${t.region ? " · " + t.region : ""} · value £${Number(t.value).toFixed(1)}m · bank £${Number(t.bank).toFixed(1)}m · <a href="#" onclick="mtForget();return false;">use another ID</a></span></div>
+    ${body}${tabs}${content}</div>`;
+}
+
 document.getElementById("view-toggle").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
@@ -1064,6 +1545,8 @@ document.getElementById("view-toggle").addEventListener("click", (e) => {
   document.getElementById("search").style.display = (state.view === "players" || state.view === "predicted") ? "" : "none";
   if (state.view === "predicted") { loadPredicted(); return; }
   if (state.view === "compare") { loadCompare(); return; }
+  if (state.view === "accuracy") { loadAccuracy(); return; }
+  if (state.view === "myteam") { loadMyTeam(); return; }
   if (state.view === "players") { state.sort = "goals"; loadPlayers(); }
   else if (state.view === "teams") { state.sort = "points"; loadTeams(); }
   else if (state.view === "results") { loadResults(); }
