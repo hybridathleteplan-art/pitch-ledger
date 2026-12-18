@@ -239,45 +239,8 @@ def _season_gws(entry_id, workers=8):
     return entry, hist, gws
 
 
-def get_stats(entry_id):
-    """Compact season totals for one manager, used to compare managers in a league."""
-    entry, hist, gws = _season_gws(entry_id, workers=6)
-    pos = {"GK": 0, "DEF": 0, "MID": 0, "FWD": 0}
-    autosub = 0
-    for g in gws:
-        for r in g["rows"]:
-            if r["counted"] and r["pos"] in pos:
-                pos[r["pos"]] += r["total"]
-            if r["sub_in"]:
-                autosub += r["pts"]
-    pts = [g["points"] or 0 for g in gws]
-    bb = {g["gw"] for g in gws if g["chip"] == "bboost"}
-    return {
-        "entry_id": entry.get("id", entry_id),
-        "team_name": entry.get("name"),
-        "manager": f'{entry.get("player_first_name", "")} {entry.get("player_last_name", "")}'.strip(),
-        "weeks": len(gws),
-        "total_points": gws[-1]["total_points"] if gws else 0,
-        "captain_extra": sum((g["captain"] or {}).get("extra", 0) for g in gws),
-        "captain_total": sum((g["captain"] or {}).get("pts", 0) * (g["captain"] or {}).get("mult", 0) for g in gws),
-        "captain_regret": sum(g["regret"] for g in gws),
-        "captain_blanks": sum(1 for g in gws if g["captain"] and g["captain"]["pts"] <= 2),
-        "bench_points": sum(g["bench_points"] or 0 for g in gws if g["gw"] not in bb),
-        "autosub_points": autosub,
-        "pos": pos,
-        "hits": sum(g["hit"] for g in gws),
-        "transfers": sum(g["transfers"] or 0 for g in gws),
-        "best_gw": max(pts) if pts else 0,
-        "worst_gw": min(pts) if pts else 0,
-        "avg_gw": round(sum(pts) / len(pts), 1) if pts else 0,
-        "chips": [{"name": g["chip"], "gw": g["gw"]} for g in gws if g["chip"]],
-    }
-
-
-def get_season(entry_id):
-    entry, hist, gws = _season_gws(entry_id)
-
-    # ---- season totals ---------------------------------------------------
+def _player_totals(gws):
+    """Every player a manager owned: weeks, weeks counted, points he scored for them (captain doubling included)."""
     per_player = {}
     for gw in gws:
         for r in gw["rows"]:
@@ -293,6 +256,116 @@ def get_season(entry_id):
             if r["armband"]:
                 d["captain_weeks"] += 1
                 d["captain_extra"] += r["pts"] * (r["mult"] - 1)
+    return per_player
+
+
+def _transfer_analysis(gws, players, pts):
+    """
+    Transfers worked out from the squads themselves: a player in this week's squad who was not in last week's
+    was bought, and one who left was sold. For each, how many points the player bought scored for the manager
+    while he stayed, against what the player sold scored over the same weeks.
+    Free Hit weeks are skipped (that team lasts one week, then the old squad returns).
+    """
+    sq = {g["gw"]: {r["id"]: r for r in g["rows"]} for g in gws}
+    chip = {g["gw"]: g["chip"] for g in gws}
+    out = []
+    base = None
+    for gw in [g["gw"] for g in gws]:
+        if chip[gw] == "freehit":
+            continue
+        cur = sq[gw]
+        if base is not None:
+            ins = [e for e in cur if e not in base]
+            outs = [e for e in base if e not in cur]
+            pool = {}
+            for e in outs:
+                pool.setdefault(base[e]["pos"], []).append(e)
+            for ein in sorted(ins, key=lambda e: cur[e]["slot"]):
+                same = pool.get(cur[ein]["pos"]) or []
+                if same:
+                    eout = same.pop(0)
+                else:
+                    rest = [x for lst in pool.values() for x in lst]
+                    eout = rest[0] if rest else None
+                    if eout is not None:
+                        pool[base[eout]["pos"]].remove(eout)
+                got = raw_in = 0
+                first = None
+                weeks = []
+                g = gw
+                while g in sq:
+                    if chip.get(g) == "freehit":
+                        g += 1
+                        continue
+                    if ein not in sq[g]:
+                        break
+                    r = sq[g][ein]
+                    got += r["total"]
+                    raw_in += r["pts"]
+                    if first is None:
+                        first = r["total"]
+                    weeks.append(g)
+                    g += 1
+                raw_out = sum(pts.get((eout, w), (0, 0))[0] for w in weeks) if eout is not None else 0
+                def info(eid, row):
+                    i = players.get(eid) or {}
+                    return {"id": eid, "name": i.get("name", row["name"] if row else f"Player {eid}"),
+                            "team": i.get("team", ""), "pos": i.get("pos", "?")}
+                out.append({
+                    "gw": gw, "chip": chip[gw],
+                    "in": info(ein, cur[ein]),
+                    "out": info(eout, base[eout]) if eout is not None else {"id": None, "name": "?", "team": "", "pos": "?"},
+                    "weeks": len(weeks), "first": first, "got": got, "out_pts": raw_out, "net": raw_in - raw_out,
+                })
+        base = cur
+    return out
+
+
+def get_stats(entry_id):
+    """Compact season totals for one manager, used to compare managers in a league."""
+    entry, hist, gws = _season_gws(entry_id, workers=6)
+    autosub = 0
+    for g in gws:
+        for r in g["rows"]:
+            if r["sub_in"]:
+                autosub += r["pts"]
+    pts = [g["points"] or 0 for g in gws]
+    bb = {g["gw"] for g in gws if g["chip"] == "bboost"}
+    players, ppts = _load_player_points()
+    transfers = _transfer_analysis(gws, players, ppts)
+    counted_tr = [x for x in transfers if x["weeks"] > 0]
+    contrib = sorted(_player_totals(gws).values(), key=lambda d: d["points"], reverse=True)
+    return {
+        "players": contrib[:25],
+        "transfer_list": transfers,
+        "counted_total": sum(g["computed"] for g in gws),
+        "transfer_net": sum(x["net"] for x in counted_tr),
+        "transfer_got": sum(x["got"] for x in counted_tr),
+        "entry_id": entry.get("id", entry_id),
+        "team_name": entry.get("name"),
+        "manager": f'{entry.get("player_first_name", "")} {entry.get("player_last_name", "")}'.strip(),
+        "weeks": len(gws),
+        "total_points": gws[-1]["total_points"] if gws else 0,
+        "captain_extra": sum((g["captain"] or {}).get("extra", 0) for g in gws),
+        "captain_total": sum((g["captain"] or {}).get("pts", 0) * (g["captain"] or {}).get("mult", 0) for g in gws),
+        "captain_regret": sum(g["regret"] for g in gws),
+        "captain_blanks": sum(1 for g in gws if g["captain"] and g["captain"]["pts"] <= 3),
+        "bench_points": sum(g["bench_points"] or 0 for g in gws if g["gw"] not in bb),
+        "autosub_points": autosub,
+        "hits": sum(g["hit"] for g in gws),
+        "transfers": sum(g["transfers"] or 0 for g in gws),
+        "best_gw": max(pts) if pts else 0,
+        "worst_gw": min(pts) if pts else 0,
+        "avg_gw": round(sum(pts) / len(pts), 1) if pts else 0,
+        "chips": [{"name": g["chip"], "gw": g["gw"]} for g in gws if g["chip"]],
+    }
+
+
+def get_season(entry_id):
+    entry, hist, gws = _season_gws(entry_id)
+
+    # ---- season totals ---------------------------------------------------
+    per_player = _player_totals(gws)
 
     bb_weeks = {gw["gw"] for gw in gws if gw["chip"] == "bboost"}
     summary = {
@@ -304,7 +377,7 @@ def get_season(entry_id):
         "captain_extra": sum((g["captain"] or {}).get("extra", 0) for g in gws),
         "captain_regret": sum(g["regret"] for g in gws),
         "captain_total_points": sum((g["captain"] or {}).get("pts", 0) * (g["captain"] or {}).get("mult", 0) for g in gws),
-        "captain_blanks": sum(1 for g in gws if g["captain"] and g["captain"]["pts"] <= 2),
+        "captain_blanks": sum(1 for g in gws if g["captain"] and g["captain"]["pts"] <= 3),
         "bench_points": sum(g["bench_points"] or 0 for g in gws if g["gw"] not in bb_weeks),
         "bench_points_boost": sum(g["bench_points"] or 0 for g in gws if g["gw"] in bb_weeks),
         "best_gw": max(gws, key=lambda g: g["points"] or 0)["gw"] if gws else None,
