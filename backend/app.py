@@ -32,6 +32,49 @@ def predictions(games: int = Query(10, ge=1, le=10)):
     return compute_predictions(games)
 
 
+@app.get("/api/accuracy")
+def accuracy_report():
+    """Predicted vs actual points: rebuilt backtest plus the live prediction log."""
+    from accuracy import load_report
+    return load_report()
+
+
+def _fpl(fn, *args, **kwargs):
+    import myteam
+    try:
+        return fn(*args, **kwargs)
+    except myteam.FPLError as e:
+        raise HTTPException(status_code=e.status, detail=e.message)
+
+
+@app.get("/api/fpl/team/{entry_id}")
+def fpl_team(entry_id: int):
+    """A manager's team name, rank, chips used and the leagues they are in (public FPL data)."""
+    import myteam
+    return _fpl(myteam.get_team, entry_id)
+
+
+@app.get("/api/fpl/team/{entry_id}/season")
+def fpl_team_season(entry_id: int):
+    """Every gameweek of the season: squad, captain, bench, auto-subs, chips, per-player totals."""
+    import myteam
+    return _fpl(myteam.get_season, entry_id)
+
+
+@app.get("/api/fpl/team/{entry_id}/stats")
+def fpl_team_stats(entry_id: int):
+    """Compact season totals for one manager (captain, bench, points by position), for league comparisons."""
+    import myteam
+    return _fpl(myteam.get_stats, entry_id)
+
+
+@app.get("/api/fpl/league/{league_id}")
+def fpl_league(league_id: int, kind: str = "classic", page: int = Query(1, ge=1, le=50)):
+    """One page of a league table."""
+    import myteam
+    return _fpl(myteam.get_league, league_id, "h2h" if kind == "h2h" else "classic", page)
+
+
 @app.get("/api/health")
 def health():
     with get_conn() as conn:
