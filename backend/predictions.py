@@ -79,6 +79,9 @@ ASSIST_PTS = 3
 
 RATE_SHRINK_MINUTES = 900   # ~10 full games before a player's own rate dominates
 DEFCON_SHRINK_GAMES = 5
+# Scales down the chance of reaching a yellow-card ban (only the ban risk;
+# card points still use the full booking chance). 1.0 = no change.
+BAN_RISK_SCALE = 0.7
 PEN_BUMP = {1: 0.10, 2: 0.02}
 PEN_BUMP_BACKUP_WHEN_FIRST_OUT = 0.07
 CORNER_XA_BUMP = 0.05
@@ -405,7 +408,10 @@ def compute_predictions(max_games=MAX_FIXTURES):
                         new[(k, False)] = new.get((k, False), 0.0) + pr * (1 - q)
                         nk = k + 1
                         ban = (nk == 5 and match_no <= 19) or (nk == 10 and match_no <= 32) or (nk == 15 and match_no <= 38)
-                        new[(nk, ban)] = new.get((nk, ban), 0.0) + pr * q
+                        p_ban = BAN_RISK_SCALE if ban else 1.0
+                        new[(nk, ban)] = new.get((nk, ban), 0.0) + pr * q * p_ban
+                        if ban:  # the part of the booking chance we discount: yellow counts, no ban
+                            new[(nk, False)] = new.get((nk, False), 0.0) + pr * q * (1 - BAN_RISK_SCALE)
                 dist = new
                 p_booked = q
                 card_pts = -(q + 3.0 * r90 * em / 90.0)
