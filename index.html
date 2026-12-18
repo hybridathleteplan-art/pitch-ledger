@@ -224,6 +224,7 @@
   .acc td.left{text-align:left;white-space:normal;line-height:1.35;}
   .mt-in{color:#0f6b3a;font-size:.7rem;} .mt-out{color:#a1272f;font-size:.7rem;}
   .acc tr.mt-me td{background:#d3f3e0;font-weight:700;}
+  .acc tr.mt-sel td{background:#ece3f3;}
   .acc tr.mt-off td{opacity:.55;}
   .acc tr.mt-on td{background:#e6f8ee;}
   .mt-gwnav{display:flex;align-items:center;gap:.5rem;margin:0 0 .7rem;font-family:"Helvetica Neue",Arial,sans-serif;}
@@ -1211,7 +1212,7 @@ function renderAccuracy() {
 
 // ---------------------------------------------------------------- My Team
 const MT_CHIP = { wildcard: ["Wildcard", "WC"], freehit: ["Free Hit", "FH"], bboost: ["Bench Boost", "BB"], "3xc": ["Triple Captain", "TC"] };
-let mt = { id: null, team: null, season: null, sub: "season", gw: null, league: null, cmp: null, error: "", busy: false };
+let mt = { id: null, team: null, season: null, sub: "season", gw: null, league: null, cmp: null, mgr: null, statsCache: {}, error: "", busy: false };
 
 function mtSaved() { try { return localStorage.getItem("pl_fpl_id") || ""; } catch (e) { return ""; } }
 function mtSave(v) { try { if (v) localStorage.setItem("pl_fpl_id", v); else localStorage.removeItem("pl_fpl_id"); } catch (e) {} }
@@ -1239,7 +1240,7 @@ async function mtLoad(id) {
   document.getElementById("table-wrap").innerHTML = `<div class="loading">Loading your team…</div>`;
   try {
     const [team, season] = await Promise.all([mtFetch(`/api/fpl/team/${id}`), mtFetch(`/api/fpl/team/${id}/season`)]);
-    mt.team = team; mt.season = season; mt.league = null; mt.cmp = null; mt.sub = "season";
+    mt.team = team; mt.season = season; mt.league = null; mt.cmp = null; mt.mgr = null; mt.statsCache = {}; mt.sub = "season";
     mt.gw = season.gameweeks.length ? season.gameweeks[season.gameweeks.length - 1].gw : null;
     mtSave(id);
   } catch (err) {
@@ -1250,7 +1251,7 @@ async function mtLoad(id) {
 }
 
 function mtSubmit() { mtLoad(document.getElementById("mt-id").value); }
-function mtForget() { mtSave(""); mt = { id: null, team: null, season: null, sub: "season", gw: null, league: null, cmp: null, error: "", busy: false }; renderMyTeam(); }
+function mtForget() { mtSave(""); mt = { id: null, team: null, season: null, sub: "season", gw: null, league: null, cmp: null, mgr: null, statsCache: {}, error: "", busy: false }; renderMyTeam(); }
 function mtSetSub(x) { mt.sub = x; renderMyTeam(); }
 function mtOpenGw(g) { mt.gw = g; mt.sub = "gw"; renderMyTeam(); window.scrollTo(0, 0); }
 function mtStepGw(d) {
@@ -1358,12 +1359,14 @@ function mtLeagues() {
     if (L.rows.length) {
       const h2h = L.kind === "h2h";
       const lr = L.rows.map(r => ({
-        cls: String(r.entry) === String(mt.id) ? "mt-me" : "",
+        attr: `onclick="mtOpenManager('${r.entry}')"`,
+        cls: String(r.entry) === String(mt.id) ? "mt-me" : (mt.mgr && mt.mgr.entry === String(r.entry) ? "mt-sel" : ""),
         cells: [`${r.rank}. ${r.team} <span class="cmp-sub" style="display:inline">${r.manager || ""}</span>`,
                 mtMove(r.rank, r.last_rank), h2h ? `${r.won ?? 0}-${r.drawn ?? 0}-${r.lost ?? 0}` : (r.gw_points ?? ""), r.total],
       }));
-      out += `<h3>${L.name || "League"}</h3>` + accTable(["Team", "Move", h2h ? "W-D-L" : "GW", h2h ? "Pts" : "Total"], lr);
+      out += `<h3>${L.name || "League"}</h3><p class="acc-sub">Tap a manager to compare yourself with him in every category, and to see his points by player and his transfers.</p>` + accTable(["Team", "Move", h2h ? "W-D-L" : "GW", h2h ? "Pts" : "Total"], lr);
       if (L.has_next) out += `<button class="mt-more" onclick="mtLeaguePage(mt.league.page + 1)">Show more</button>`;
+      out += mtManagerPanel();
     }
   }
   return out;
@@ -1441,38 +1444,89 @@ async function mtCmpStart() {
 }
 
 function mtCmpSort(id) { const C = mt.cmp; C.sort = (C.sort && C.sort.id === id && C.sort.dir === "desc") ? { id, dir: "asc" } : { id, dir: "desc" }; renderMyTeam(); }
+function mtCmpPick(e) {
+  if (!mt.cmp || e === mt.cmp.me) return;
+  mt.cmp.vs = e; mt.cmp.detail = e; renderMyTeam();
+  setTimeout(() => { const el = document.getElementById("mt-vs"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+}
 function mtCmpVs(v) { mt.cmp.vs = v || null; renderMyTeam(); }
 
 
-function mtCmpDetail(C, loaded) {
-  const sel = C.stats[C.detail] ? C.detail : (C.stats[C.me] ? C.me : loaded[0].entry);
-  const opts = loaded.map(m => `<option value="${m.entry}" ${m.entry === sel ? "selected" : ""}>${m.entry === C.me ? "You · " : (m.rank ? m.rank + ". " : "")}${C.stats[m.entry].team_name}</option>`).join("");
-  const st = C.stats[sel];
-  let out = `<h3>Look at one manager</h3><p class="acc-sub">Pick anyone to see which players made his points and how his transfers worked out.</p>
-    <div class="mt-form"><select style="flex:1;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff" onchange="mt.cmp.detail=this.value;renderMyTeam()">${opts}</select></div>`;
+function mtVsHtml(a, b, nameB) {
+  let wins = 0, losses = 0;
+  const rows = MT_ROWS.map(r => {
+    const x = r.k(a), y = r.k(b);
+    let ca = "", cb = "";
+    if (r.better && x !== y) {
+      const aw = r.better === "high" ? x > y : x < y;
+      if (aw) { ca = "cmp-win"; wins++; } else { cb = "cmp-win"; losses++; }
+    }
+    const diff = Math.round((x - y) * 10) / 10;
+    return `<tr><td class="name">${r.label}</td><td class="num ${ca}">${x}</td><td class="num ${cb}">${y}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;
+  }).join("");
+  return `<p class="acc-sub">You win ${wins} categories, ${nameB} wins ${losses}. Green marks the better number in each row.</p>
+    <div class="acc-tbl"><table><thead><tr><th>Category</th><th class="num">You</th><th class="num">${nameB}</th><th class="num">Gap</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function mtPlayersHtml(st) {
   const total = st.counted_total || 1;
   const prow = (st.players || []).map(p => [
     `<div class="pn">${playerFace(p.code)}<div>${p.name}<span class="cmp-sub">${p.team} · ${p.pos}</span></div></div>`,
     p.weeks, { v: p.points, cls: p.points >= 60 ? "lo" : "" }, Math.round(100 * p.points / total) + "%", p.captain_extra ? "+" + p.captain_extra : "",
   ]);
-  out += `<h3 style="margin-top:.9rem">Players who made ${st.team_name}'s points</h3><p class="acc-sub">Points each player scored for him over the season (captain doubling included), and his share of the ${total} points counted. Top ${prow.length} shown.</p>`
+  return `<h3>Points by player: ${st.team_name}</h3><p class="acc-sub">Points each player scored for him over the season (captain doubling included), and his share of the ${total} points counted. Top ${prow.length} shown.</p>`
     + accTable(["Player", "Wks", "Pts", "Share", "Capt"], prow);
+}
 
+function mtTransfersHtml(st) {
   const tl = st.transfer_list;
-  out += `<h3>Transfers</h3>`;
-  if (!tl) { out += `<div class="acc-empty">Transfer list not available for this manager.</div>`; return out; }
-  if (!tl.length) { out += `<div class="acc-empty">No transfers made yet.</div>`; return out; }
-  out += `<p class="acc-sub">The players bought scored <b>${st.transfer_got}</b> points for him. Net is what the player bought scored minus what the player sold would have scored over the same weeks (${st.transfer_net >= 0 ? "+" : ""}${st.transfer_net} in total, Free Hit weeks left out). “1st wk” is the points the new player gave straight away. Wildcard moves are included.</p>`;
-  const chipTag = c => c === "wildcard" ? ' <span class="acc-flag" style="background:#e4dde8;color:#37003c">WC</span>' : (c === "freehit" ? ' <span class="acc-flag" style="background:#e4dde8;color:#37003c">FH</span>' : "");
+  let out = `<h3>Transfers: ${st.team_name}</h3>`;
+  if (!tl || !tl.length) return out + `<div class="acc-empty">No transfers found this season.</div>`;
+  out += `<p class="acc-sub">Each player he bought: <b>Got</b> is the points the new player scored for him while he stayed in the squad (first-week points underneath). <b>Sold</b> is what the player he sold scored in those same weeks. Net is bought minus sold: ${st.transfer_net >= 0 ? "+" : ""}${st.transfer_net} in total. The players bought scored ${st.transfer_got} for him. Free Hit weeks are left out.</p>`;
+  const chipTag = c => c === "wildcard" ? ' <span class="acc-flag" style="background:#e4dde8;color:#37003c">WC</span>' : "";
   const trows = tl.slice().reverse().map(t => [
-    `GW${t.gw}${chipTag(t.chip)}<span class="cmp-sub">${t.date.slice(5).replace("-", "/")}</span>`,
+    `GW${t.gw}${chipTag(t.chip)}`,
     { v: `<span class="mt-in">▲</span> ${t.in.name}<br><span class="mt-out">▼</span> ${t.out.name}`, cls: "left" },
-    t.pending ? "next GW" : { v: `${t.got}<span class="cmp-sub">1st wk ${t.first ?? 0}</span>`, cls: "" },
-    t.pending ? "–" : t.out_pts,
-    t.pending ? "–" : { v: (t.net > 0 ? "+" : "") + t.net, cls: t.net > 0 ? "lo" : (t.net < 0 ? "hi" : "") },
+    { v: `${t.got}<span class="cmp-sub">1st wk ${t.first ?? 0}</span>`, cls: "" },
+    t.out_pts,
+    { v: (t.net > 0 ? "+" : "") + t.net, cls: t.net > 0 ? "lo" : (t.net < 0 ? "hi" : "") },
   ]);
-  out += accTable(["GW", "Moved", "Got", "Sold", "Net"], trows);
-  return out;
+  return out + accTable(["GW", "Moved", "Got", "Sold", "Net"], trows);
+}
+
+function mtCmpDetail(C, loaded) {
+  const sel = C.stats[C.detail] ? C.detail : (C.stats[C.me] ? C.me : loaded[0].entry);
+  const opts = loaded.map(m => `<option value="${m.entry}" ${m.entry === sel ? "selected" : ""}>${m.entry === C.me ? "You · " : (m.rank ? m.rank + ". " : "")}${C.stats[m.entry].team_name}</option>`).join("");
+  const st = C.stats[sel];
+  return `<h3>Look at one manager</h3><p class="acc-sub">Pick anyone to see his points by player and how his transfers worked out.</p>
+    <div class="mt-form"><select style="flex:1;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff" onchange="mt.cmp.detail=this.value;renderMyTeam()">${opts}</select></div>`
+    + mtPlayersHtml(st) + mtTransfersHtml(st);
+}
+
+// tap a manager in a league table: you against him, his points by player, his transfers
+async function mtOpenManager(entry) {
+  entry = String(entry);
+  mt.mgr = { entry, loading: true, error: "" };
+  renderMyTeam();
+  try {
+    const need = [entry, String(mt.id)].filter(e => !mt.statsCache[e]);
+    await Promise.all(need.map(async e => { mt.statsCache[e] = await mtFetch(`/api/fpl/team/${e}/stats`); }));
+  } catch (err) { mt.mgr.error = err.message; }
+  mt.mgr.loading = false;
+  renderMyTeam();
+  setTimeout(() => { const el = document.getElementById("mt-mgr"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+}
+
+function mtManagerPanel() {
+  const M = mt.mgr;
+  if (!M) return "";
+  let out = `<div id="mt-mgr">`;
+  if (M.loading) return out + `<div class="loading">Loading manager…</div></div>`;
+  if (M.error) return out + `<div class="mt-err" style="margin-top:.8rem">${M.error}</div></div>`;
+  const him = mt.statsCache[M.entry], me = mt.statsCache[String(mt.id)];
+  if (!him) return out + `</div>`;
+  if (M.entry === String(mt.id) || !me) return out + mtPlayersHtml(him) + mtTransfersHtml(him) + `</div>`;
+  return out + `<h3>You against ${him.team_name}</h3>` + mtVsHtml(me, him, him.team_name) + mtPlayersHtml(him) + mtTransfersHtml(him) + `</div>`;
 }
 
 function mtCompare() {
@@ -1512,32 +1566,17 @@ function mtCompare() {
       const v = c.k(st);
       return `<td class="num ${v === best[c.id] ? "cmp-win" : ""}">${v}</td>`;
     }).join("");
-    return `<tr class="${me ? "mt-me" : ""}"><td class="name">${m.rank ? m.rank + ". " : ""}${st.team_name}<span class="cmp-sub">${st.manager}${me ? " · you" : ""}</span></td>${cells}</tr>`;
+    return `<tr class="${me ? "mt-me" : ""}" onclick="mtCmpPick('${m.entry}')"><td class="name">${m.rank ? m.rank + ". " : ""}${st.team_name}<span class="cmp-sub">${st.manager}${me ? " · you" : ""}</span></td>${cells}</tr>`;
   }).join("");
-  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column to sort. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks.</p>
+  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column heading to sort, or tap a manager to compare yourself with him below. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks.</p>
     <div class="acc-tbl mt-wide"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
 
   // --- me versus one manager
   const others = loaded.filter(m => m.entry !== C.me);
   if (C.stats[C.me] && others.length) {
     const opts = `<option value="">Choose a manager…</option>` + others.map(m => `<option value="${m.entry}" ${C.vs === m.entry ? "selected" : ""}>${m.rank ? m.rank + ". " : ""}${C.stats[m.entry].team_name}</option>`).join("");
-    out += `<h3>You against one manager</h3><div class="mt-form"><select style="flex:1;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff" onchange="mtCmpVs(this.value)">${opts}</select></div>`;
-    if (C.vs && C.stats[C.vs]) {
-      const a = C.stats[C.me], b = C.stats[C.vs];
-      let wins = 0, losses = 0;
-      const rows = MT_ROWS.map(r => {
-        const x = r.k(a), y = r.k(b);
-        let ca = "", cb = "";
-        if (r.better && x !== y) {
-          const aw = r.better === "high" ? x > y : x < y;
-          if (aw) { ca = "cmp-win"; wins++; } else { cb = "cmp-win"; losses++; }
-        }
-        const diff = Math.round((x - y) * 10) / 10;
-        return `<tr><td class="name">${r.label}</td><td class="num ${ca}">${x}</td><td class="num ${cb}">${y}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;
-      }).join("");
-      out += `<p class="acc-sub">You win ${wins} categories, ${b.team_name} wins ${losses}. Green marks the better number in each row.</p>
-        <div class="acc-tbl"><table><thead><tr><th>Category</th><th class="num">You</th><th class="num">${b.team_name}</th><th class="num">Gap</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    }
+    out += `<h3 id="mt-vs">You against one manager</h3><div class="mt-form"><select style="flex:1;font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff" onchange="mtCmpVs(this.value)">${opts}</select></div>`;
+    if (C.vs && C.stats[C.vs]) out += mtVsHtml(C.stats[C.me], C.stats[C.vs], C.stats[C.vs].team_name);
   }
   out += mtCmpDetail(C, loaded);
   return out;
