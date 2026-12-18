@@ -8,6 +8,7 @@ Player points per gameweek come from our own database (player_gameweeks), which
 is refreshed by the scraper. The squad each week (who was picked, captain, bench,
 automatic substitutions, chips) comes live from FPL.
 """
+import math
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -111,7 +112,7 @@ _pp_cache = {"t": 0, "v": None}
 
 
 def _load_player_points():
-    """fpl element id -> info, and (fpl element id, gameweek) -> (points, minutes). Cached for 5 minutes."""
+    """(fpl id -> info, (fpl id, gw) -> (points, minutes), (fpl id, gw) -> (goal, assist, clean-sheet luck)). Cached 5 minutes."""
     if _pp_cache["v"] is not None and time.time() - _pp_cache["t"] < 300:
         return _pp_cache["v"]
     v = _load_player_points_uncached()
@@ -137,10 +138,83 @@ def _load_player_points_uncached():
             fid = by_pid.get(r["player_id"])
             if fid is not None:
                 pts[(fid, r["gameweek"])] = (r["pts"] or 0, r["mins"] or 0)
-    return players, pts
+        luck = _luck_units(conn, by_pid)
+    return players, pts, luck
 
 
-def build_gameweek(event, picks_resp, players, pts):
+GOAL_PTS = {"GK": 6, "DEF": 6, "MID": 5, "FWD": 4}
+CS_PTS = {"GK": 4, "DEF": 4, "MID": 1, "FWD": 0}
+
+
+def _luck_units(conn, by_pid):
+    """
+    Per player and gameweek: points that came from luck, before any captain multiplier.
+      goals:        (goals - expected goals) x points per goal
+      assists:      (assists - expected assists) x 3
+      clean sheets: (clean sheet - chance of one) x clean sheet points, from the opponent's xG that match
+    "Expected" is scaled so the whole league averages out to zero: luck here means better or worse
+    than the typical Premier League player's finishing and defence over the same chances.
+    """
+    rows = [dict(r) for r in conn.execute("""
+        SELECT g.player_id, g.gameweek, g.opponent_team_id AS opp, g.minutes, g.goals, g.assists, g.xg, g.xa,
+               g.clean_sheet AS cs, p.team_id AS team, p.position AS pos
+        FROM player_gameweeks g JOIN players p ON p.player_id = g.player_id
+    """).fetchall()]
+    team_xg = {}
+    for r in rows:
+        if (r["minutes"] or 0) > 0:
+            k = (r["team"], r["gameweek"], r["opp"])
+            team_xg[k] = team_xg.get(k, 0.0) + (r["xg"] or 0.0)
+    # league finishing level per position, so the league as a whole sums to zero luck
+    gcal, acal = {}, {}
+    for pos in GOAL_PTS:
+        sub = [r for r in rows if r["pos"] == pos]
+        sx, sg = sum(r["xg"] or 0 for r in sub), sum(r["goals"] or 0 for r in sub)
+        sa, sc = sum(r["xa"] or 0 for r in sub), sum(r["assists"] or 0 for r in sub)
+        gcal[pos] = sg / sx if sx > 1 else 1.0
+        acal[pos] = sc / sa if sa > 1 else 1.0
+    # clean sheet chance: exp(-k x opponent xG), with k chosen per position so the average chance equals what really happened
+    kpos = {}
+    for pos in ("GK", "DEF", "MID"):
+        cs_rows = []
+        for r in rows:
+            if r["pos"] == pos and (r["minutes"] or 0) >= 60:
+                oxg = team_xg.get((r["opp"], r["gameweek"], r["team"]))
+                if oxg is not None:
+                    cs_rows.append((oxg, 1 if r["cs"] else 0))
+        k = 1.0
+        if len(cs_rows) >= 50:
+            target = sum(c for _, c in cs_rows) / len(cs_rows)
+            lo, hi = 0.3, 2.0
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                avg = sum(math.exp(-mid * x) for x, _ in cs_rows) / len(cs_rows)
+                if avg > target:
+                    lo = mid
+                else:
+                    hi = mid
+            k = (lo + hi) / 2
+        kpos[pos] = k
+    out = {}
+    for r in rows:
+        fid = by_pid.get(r["player_id"])
+        if fid is None:
+            continue
+        pos = r["pos"]
+        lg = ((r["goals"] or 0) - (r["xg"] or 0) * gcal.get(pos, 1.0)) * GOAL_PTS.get(pos, 0)
+        la = ((r["assists"] or 0) - (r["xa"] or 0) * acal.get(pos, 1.0)) * 3
+        lc = 0.0
+        if (r["minutes"] or 0) >= 60 and CS_PTS.get(pos, 0):
+            oxg = team_xg.get((r["opp"], r["gameweek"], r["team"]))
+            if oxg is not None:
+                lc = ((1 if r["cs"] else 0) - math.exp(-kpos.get(pos, 1.0) * oxg)) * CS_PTS[pos]
+        key = (fid, r["gameweek"])
+        a = out.get(key, (0.0, 0.0, 0.0))
+        out[key] = (a[0] + lg, a[1] + la, a[2] + lc)
+    return out
+
+
+def build_gameweek(event, picks_resp, players, pts, luck=None):
     """Work out what each pick really counted for in one gameweek."""
     chip = picks_resp.get("active_chip")
     eh = picks_resp.get("entry_history") or {}
@@ -170,7 +244,9 @@ def build_gameweek(event, picks_resp, players, pts):
         if counted:
             mult = cap_mult if eid == eff_cap else 1
         i = info(eid)
+        lg, la, lc = (luck or {}).get((eid, event), (0.0, 0.0, 0.0))
         rows.append({
+            "luck_g": mult * lg, "luck_a": mult * la, "luck_c": mult * lc, "luck": mult * (lg + la + lc),
             "id": eid, "name": i["name"], "team": i["team"], "pos": i["pos"], "code": i["code"],
             "slot": p["position"], "starter": p["position"] <= 11,
             "pts": pp, "minutes": mins, "mult": mult, "counted": counted,
@@ -204,6 +280,7 @@ def build_gameweek(event, picks_resp, players, pts):
                     "was_vice": bool(cap_row and cap_row["id"] != cap)} if cap_row else None,
         "best": {"id": best["id"], "name": best["name"], "pts": best["pts"]} if best else None,
         "regret": regret,
+        "luck": round(sum(r["luck"] for r in rows), 1),
         "rows": rows,
         "autosubs": [{"in": info(s["element_in"])["name"], "out": info(s["element_out"])["name"]} for s in subs],
     }
@@ -216,7 +293,7 @@ def _season_gws(entry_id, workers=8):
     current = {h["event"]: h for h in hist.get("current", [])}
     events = sorted(current)
     cur_event = entry.get("current_event") or (events[-1] if events else None)
-    players, pts = _load_player_points()
+    players, pts, luck = _load_player_points()
 
     def fetch(ev):
         ttl = None if (cur_event is not None and ev < cur_event) else 120
@@ -226,7 +303,7 @@ def _season_gws(entry_id, workers=8):
     with ThreadPoolExecutor(max_workers=workers) as ex:
         results = list(ex.map(fetch, events))
     for ev, resp in results:
-        gw = build_gameweek(ev, resp, players, pts)
+        gw = build_gameweek(ev, resp, players, pts, luck)
         h = current[ev]
         # fall back on the history row where the picks response lacks a field
         if gw["rank"] is None:
@@ -246,16 +323,19 @@ def _player_totals(gws):
         for r in gw["rows"]:
             d = per_player.setdefault(r["id"], {"id": r["id"], "name": r["name"], "team": r["team"], "pos": r["pos"],
                                                 "code": r["code"], "weeks": 0, "started": 0, "points": 0,
-                                                "bench_pts": 0, "captain_extra": 0, "captain_weeks": 0})
+                                                "bench_pts": 0, "captain_extra": 0, "captain_weeks": 0, "luck": 0.0})
             d["weeks"] += 1
             if r["counted"]:
                 d["started"] += 1
                 d["points"] += r["total"]
+                d["luck"] += r["luck"]
             else:
                 d["bench_pts"] += r["pts"]
             if r["armband"]:
                 d["captain_weeks"] += 1
                 d["captain_extra"] += r["pts"] * (r["mult"] - 1)
+    for d in per_player.values():
+        d["luck"] = round(d["luck"], 1)
     return per_player
 
 
@@ -303,7 +383,7 @@ def _transfer_analysis(gws, players, pts):
                     got += r["total"]
                     raw_in += r["pts"]
                     if first is None:
-                        first = r["total"]
+                        first = r["pts"]          # raw points in his first week
                     weeks.append(g)
                     g += 1
                 raw_out = sum(pts.get((eout, w), (0, 0))[0] for w in weeks) if eout is not None else 0
@@ -315,10 +395,19 @@ def _transfer_analysis(gws, players, pts):
                     "gw": gw, "chip": chip[gw],
                     "in": info(ein, cur[ein]),
                     "out": info(eout, base[eout]) if eout is not None else {"id": None, "name": "?", "team": "", "pos": "?"},
-                    "weeks": len(weeks), "first": first, "got": got, "out_pts": raw_out, "net": raw_in - raw_out,
+                    "weeks": len(weeks), "first": first, "scored": raw_in, "got": got, "out_pts": raw_out, "net": raw_in - raw_out,
                 })
         base = cur
     return out
+
+
+def _luck_totals(gws, total_points):
+    lg = sum(r["luck_g"] for g in gws for r in g["rows"])
+    la = sum(r["luck_a"] for g in gws for r in g["rows"])
+    lc = sum(r["luck_c"] for g in gws for r in g["rows"])
+    tot = lg + la + lc
+    return {"luck_total": round(tot, 1), "luck_goals": round(lg, 1), "luck_assists": round(la, 1),
+            "luck_cs": round(lc, 1), "points_no_luck": round((total_points or 0) - tot, 1)}
 
 
 def get_stats(entry_id):
@@ -331,7 +420,7 @@ def get_stats(entry_id):
                 autosub += r["pts"]
     pts = [g["points"] or 0 for g in gws]
     bb = {g["gw"] for g in gws if g["chip"] == "bboost"}
-    players, ppts = _load_player_points()
+    players, ppts, _luck = _load_player_points()
     transfers = _transfer_analysis(gws, players, ppts)
     counted_tr = [x for x in transfers if x["weeks"] > 0]
     contrib = sorted(_player_totals(gws).values(), key=lambda d: d["points"], reverse=True)
@@ -339,8 +428,10 @@ def get_stats(entry_id):
         "players": contrib[:25],
         "transfer_list": transfers,
         "counted_total": sum(g["computed"] for g in gws),
+        **_luck_totals(gws, gws[-1]["total_points"] if gws else 0),
         "transfer_net": sum(x["net"] for x in counted_tr),
-        "transfer_got": sum(x["got"] for x in counted_tr),
+        "transfer_got": sum(x["scored"] for x in counted_tr),      # points the players bought scored since he bought them
+        "transfer_counted": sum(x["got"] for x in counted_tr),     # of those, points that actually counted for him
         "entry_id": entry.get("id", entry_id),
         "team_name": entry.get("name"),
         "manager": f'{entry.get("player_first_name", "")} {entry.get("player_last_name", "")}'.strip(),
@@ -380,6 +471,7 @@ def get_season(entry_id):
         "captain_blanks": sum(1 for g in gws if g["captain"] and g["captain"]["pts"] <= 3),
         "bench_points": sum(g["bench_points"] or 0 for g in gws if g["gw"] not in bb_weeks),
         "bench_points_boost": sum(g["bench_points"] or 0 for g in gws if g["gw"] in bb_weeks),
+        **_luck_totals(gws, gws[-1]["total_points"] if gws else 0),
         "best_gw": max(gws, key=lambda g: g["points"] or 0)["gw"] if gws else None,
         "worst_gw": min(gws, key=lambda g: g["points"] or 0)["gw"] if gws else None,
     }
