@@ -413,9 +413,9 @@ const API_BASE = "";
 
 const PLAYER_COLUMNS = [
   { key: "name", label: "Player", type: "text" },
+  { key: "team_short", label: "Team", type: "text" },
   { key: "total_points", label: "Total", type: "num" },
   { key: "price", label: "Price", type: "num", decimals: 1, prefix: "£", suffix: "m" },
-  { key: "team_short", label: "Team", type: "text" },
   { key: "position", label: "Pos", type: "text" },
   { key: "games_played", label: "Apps", type: "num" },
   { key: "min_per_game", label: "Min/G", type: "num" },
@@ -1459,10 +1459,26 @@ async function mtCmpStart() {
       if (mt.cmp === C && mt.sub === "compare") renderMyTeam();
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
+  await mtCmpRetry(C, true);
   C.running = false;
   if (mt.cmp === C && mt.sub === "compare") renderMyTeam();
 }
+
+async function mtCmpRetry(C, auto) {
+  const todo = C.members.filter(m => !C.stats[m.entry]);
+  if (!todo.length) return;
+  if (auto) await new Promise(r => setTimeout(r, 3000));
+  C.failed = 0; C.error = ""; C.running = true; renderMyTeam();
+  for (const m of todo) {
+    try { C.stats[m.entry] = await mtFetch(`/api/fpl/team/${m.entry}/stats`); }
+    catch (err) { C.failed++; if (!C.error) C.error = err.message; }
+    if (mt.cmp === C && mt.sub === "compare") renderMyTeam();
+  }
+  C.running = false;
+  if (mt.cmp === C && mt.sub === "compare") renderMyTeam();
+}
+async function mtCmpRetryClick() { if (mt.cmp) await mtCmpRetry(mt.cmp, false); }
 
 function mtCmpSort(id) { const C = mt.cmp; C.sort = (C.sort && C.sort.id === id && C.sort.dir === "desc") ? { id, dir: "asc" } : { id, dir: "desc" }; renderMyTeam(); }
 function mtCmpPick(e) {
@@ -1564,7 +1580,7 @@ function mtCompare() {
   let out = form;
   if (C.error && !C.members.length) return out + `<div class="mt-err">${C.error}</div>`;
   if (C.running) out += `<p class="mt-hint">Loaded ${C.done} of ${C.total} managers…</p>`;
-  else if (C.failed) out += `<div class="mt-err">${C.failed} manager(s) could not be loaded. ${C.error}</div>`;
+  else if (C.failed) out += `<div class="mt-err">${C.failed} manager(s) could not be loaded. ${C.error} <button class="mt-btn" onclick="mtCmpRetryClick()">Retry</button></div>`;
   const loaded = C.members.filter(m => C.stats[m.entry]);
   if (!loaded.length) return out;
 
