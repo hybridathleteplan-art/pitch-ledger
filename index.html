@@ -413,6 +413,8 @@ const API_BASE = "";
 
 const PLAYER_COLUMNS = [
   { key: "name", label: "Player", type: "text" },
+  { key: "total_points", label: "Total", type: "num" },
+  { key: "price", label: "Price", type: "num", decimals: 1, prefix: "£", suffix: "m" },
   { key: "team_short", label: "Team", type: "text" },
   { key: "position", label: "Pos", type: "text" },
   { key: "games_played", label: "Apps", type: "num" },
@@ -424,7 +426,6 @@ const PLAYER_COLUMNS = [
   { key: "defcon_per_90", label: "DCon/90", type: "num", decimals: 1 },
   { key: "bonus_per_90", label: "Bonus/90", type: "num", decimals: 1 },
   { key: "cs_per_game", label: "CS/G", type: "num", decimals: 2 },
-  { key: "total_points", label: "Total", type: "num" },
   { key: "points_per_game", label: "Pts/G", type: "num", decimals: 1 },
   { key: "pts_per_game_home", label: "Pts (H)", type: "num", decimals: 1 },
   { key: "pts_per_game_away", label: "Pts (A)", type: "num", decimals: 1 },
@@ -493,7 +494,7 @@ function fmt(val, col) {
   if (val === null || val === undefined) return "—";
   if (col.type === "num") {
     const decimals = col.decimals ?? (Number.isInteger(val) ? 0 : 1);
-    return Number(val).toFixed(decimals);
+    return (col.prefix || "") + Number(val).toFixed(decimals) + (col.suffix || "");
   }
   return val;
 }
@@ -1184,6 +1185,10 @@ function renderAccuracy() {
     </div>`;
   let body = "";
   const minp = d.min_prior_minutes || 300;
+  if (d.setup_missing) {
+    wrap.innerHTML = `<div class="acc">${sw}<div class="acc-empty">The accuracy files are not on the site yet (accuracy.py and fpl_scraper.py in the backend folder). Upload them, then run Update EPL data once.</div></div>`;
+    return;
+  }
   if (accMode === "backtest") {
     const b = d.backtest;
     if (!b) {
@@ -1415,6 +1420,8 @@ const MT_COLS = [
   { id: "pts", label: "Pts", k: s => s.total_points, better: "high" },
   { id: "cap", label: "Capt+", k: s => s.captain_extra, better: "high" },
   { id: "bench", label: "Bench", k: s => s.bench_points, better: "low" },
+  { id: "autosub", label: "Auto-subs", k: s => s.autosub_points ?? 0, better: "high" },
+  { id: "blanks", label: "C blanks", k: s => s.captain_blanks ?? 0, better: "low" },
   { id: "regret", label: "Regret", k: s => s.captain_regret, better: "low" },
   { id: "xfer", label: "Xfers", k: s => s.transfer_net ?? 0, better: "high" },
   { id: "luck", label: "Luck", k: s => s.luck_total ?? 0, better: null },
@@ -1584,7 +1591,7 @@ function mtCompare() {
     }).join("");
     return `<tr class="${me ? "mt-me" : ""}" onclick="mtCmpPick('${m.entry}')"><td class="name">${m.rank ? m.rank + ". " : ""}${st.team_name}<span class="cmp-sub">${st.manager}${me ? " · you" : ""}</span></td>${cells}</tr>`;
   }).join("");
-  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column heading to sort, or tap a manager to compare yourself with him below. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks. Luck is points from finishing and clean sheets beyond what the chances deserved (explained below the table); No luck is total points minus luck.</p>
+  out += `<h3>${C.name || "League"}</h3><p class="acc-sub">Tap a column heading to sort, or tap a manager to compare yourself with him below. Green is the best in that column (for Bench, Regret and Hits, lowest is best). Capt+ is the points the armband added. Bench is points left on the bench, Auto-subs is points from players who came on automatically, and C blanks is weeks his captain scored 3 or less. Xfers is what the players he bought scored, minus what the players he sold scored over the same weeks. Luck is points from finishing and clean sheets beyond what the chances deserved (explained below the table); No luck is total points minus luck.</p>
     <div class="acc-tbl mt-wide"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>
     <p class="mt-hint" style="margin-top:.5rem">${MT_LUCK_NOTE}</p>`;
 
