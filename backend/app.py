@@ -35,7 +35,10 @@ def predictions(games: int = Query(10, ge=1, le=10)):
 @app.get("/api/accuracy")
 def accuracy_report():
     """Predicted vs actual points: rebuilt backtest plus the live prediction log."""
-    from accuracy import load_report
+    try:
+        from accuracy import load_report
+    except ImportError:
+        return {"backtest": None, "live": None, "min_prior_minutes": 300, "setup_missing": True}
     return load_report()
 
 

@@ -232,3 +232,11 @@ if __name__ == "__main__":
     # `python fpl_scraper.py 20`
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else None
     run(with_history=True, history_limit=limit)
+
+    # Accuracy tab data: rebuild the backtest and log today's predictions.
+    # Wrapped so a problem here can never stop the data update from being committed.
+    try:
+        import accuracy
+        accuracy.run()
+    except Exception as e:  # noqa: BLE001
+        print(f"[accuracy] skipped: {e}")
